@@ -38,6 +38,7 @@ const plainCode = document.querySelector('[data-art-source="120"]').content.text
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const replayButton = document.querySelector("[data-replay]");
 let toggling = false;
+let paintPortal;
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -90,7 +91,7 @@ function coloredGlyphs(ansi) {
 }
 
 async function paintFlightArt(glyphs) {
-  await document.fonts.load('400 14px "IBM Plex Mono"');
+  await document.fonts.load('400 14px "IBM Plex Mono"').catch(() => {});
   const canvas = document.createElement("canvas");
   const width = 8.4;
   const height = 13.45;
@@ -98,24 +99,74 @@ async function paintFlightArt(glyphs) {
   canvas.height = Math.ceil(102 * height);
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.font = '400 14px "IBM Plex Mono", monospace';
+  const font = '400 14px "IBM Plex Mono", monospace';
+  const columns = Array.from({ length: 120 }, () => []);
   let row = 0;
   let col = 0;
   for (const run of glyphs.childNodes) {
-    ctx.fillStyle = run instanceof HTMLElement ? run.style.color : "#b1b8c5";
+    const color = run instanceof HTMLElement ? run.style.color : "#b1b8c5";
     const lines = run.textContent.split("\n");
     for (const [index, text] of lines.entries()) {
       if (index) {
         row++;
         col = 0;
       }
-      if (/\S/.test(text)) ctx.fillText(text, col * width, row * height + 10.8);
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === " ") continue;
+        const column = col + i;
+        const delay = ((row * 17 + column * 13) % 7) * width * .6;
+        columns[column]?.push({ char, color, y: row * height + 10.8, delay });
+      }
       col += text.length;
     }
   }
-  const movingArt = flight.querySelector(".flight-ascii");
-  movingArt.querySelector("img").hidden = true;
-  movingArt.append(canvas);
+  const settled = document.createElement("canvas");
+  settled.width = canvas.width;
+  settled.height = canvas.height;
+  const settledContext = settled.getContext("2d");
+  if (!settledContext) return;
+  settledContext.font = font;
+  ctx.font = font;
+  function drawGlyph(context, glyph, x) {
+    context.fillStyle = glyph.color;
+    context.fillText(glyph.char, x, glyph.y);
+  }
+  columns.forEach((column, i) => {
+    for (const glyph of column) drawGlyph(settledContext, glyph, i * width);
+  });
+
+  const movingArt = flight.querySelector(".flight-ascii .flight-sprite");
+  movingArt.replaceChildren(canvas);
+  paintPortal = (edgeFraction, settling) => {
+    const progressAtEdge = edgeFraction * canvas.width;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (progressAtEdge >= canvas.width) return;
+    const span = 17 * width * settling;
+    if (span < width || progressAtEdge + span <= 0) {
+      ctx.drawImage(settled, 0, 0);
+      return;
+    }
+
+    // Keep the settled columns cached. The columns near the gate emerge with individual delays.
+    const first = Math.max(0, Math.ceil(progressAtEdge / width));
+    const last = Math.min(columns.length, Math.ceil((progressAtEdge + span) / width));
+    const settledX = Math.min(canvas.width, Math.round(last * width));
+    if (settledX < canvas.width) {
+      const rest = canvas.width - settledX;
+      ctx.drawImage(settled, settledX, 0, rest, canvas.height, settledX, 0, rest, canvas.height);
+    }
+    for (let i = first; i < last; i++) {
+      const distance = i * width - progressAtEdge;
+      for (const glyph of columns[i]) {
+        const delay = Math.min(glyph.delay * settling, span * .4) * Math.max(0, 1 - distance / span);
+        const progress = Math.max(0, (distance - delay) / span);
+        if (progress === 0) continue;
+        const x = progressAtEdge + span * progress ** 2 * (2 - progress);
+        drawGlyph(ctx, glyph, x);
+      }
+    }
+  };
 }
 
 const artReady = fetch("assets/terminal-120.json")
@@ -157,26 +208,18 @@ function flightPose(position, width) {
   return `translate(${position.x}px, ${position.y}px) scale(${position.width / width})`;
 }
 
-function fly(from, to, referenceWidth, duration) {
-  const start = flightPose(from, referenceWidth);
-  const end = flightPose(to, referenceWidth);
-  const center = flightPose({
-    x: (from.x + to.x) / 2,
-    y: (from.y + to.y) / 2,
-    width: (from.width + to.width) / 2,
-  }, referenceWidth);
-  const easing = getComputedStyle(opening).getPropertyValue("--motion").trim();
-  const startTime = document.timeline.currentTime;
-  const animations = sprites.map((sprite) => {
-    const animation = sprite.animate([
-      { transform: start, filter: "blur(0px)", offset: 0 },
-      { transform: center, filter: "blur(1.25px)", offset: .5 },
-      { transform: end, filter: "blur(0px)", offset: 1 },
-    ], { duration: reducedMotion.matches ? 1 : duration, easing, fill: "both" });
-    animation.startTime = startTime;
-    return animation;
+function fly(from, to, referenceWidth, duration, onFrame) {
+  return animate(duration, (progress) => {
+    const pose = {
+      x: from.x + (to.x - from.x) * progress,
+      y: from.y + (to.y - from.y) * progress,
+      width: from.width + (to.width - from.width) * progress,
+    };
+    const transform = flightPose(pose, referenceWidth);
+    for (const sprite of sprites) sprite.style.transform = transform;
+    sprites[0].style.filter = `blur(${Math.sin(Math.PI * progress) * .85}px)`;
+    onFrame?.(pose, progress);
   });
-  return Promise.all(animations.map((animation) => animation.finished));
 }
 
 async function carryPortrait() {
@@ -195,13 +238,17 @@ async function carryPortrait() {
     y: end.y + (end.width - windupWidth) / (72 / 98) / 2,
     width: windupWidth,
   };
-  for (const sprite of sprites) sprite.style.width = end.width + "px";
+  for (const sprite of sprites) {
+    sprite.style.width = end.width + "px";
+    sprite.style.transform = flightPose(start, end.width);
+  }
   opening.dataset.stage = "flight";
-  await fly(start, windup, end.width, 345);
-  await glitchIn(terminal);
+  await Promise.all([fly(start, windup, end.width, 245), glitchIn(terminal)]);
   flight.style.setProperty("--gate-edge", edge + "px");
   flight.classList.add("is-crossing");
-  await fly(windup, end, end.width, 690);
+  await fly(windup, end, end.width, 710, (pose, progress) => {
+    paintPortal?.((edge - pose.x) / pose.width, Math.min(1, (1 - progress) * 5));
+  });
 }
 
 const fragments = "⟐+%#/-=01*";
@@ -362,7 +409,6 @@ async function playIntroduction() {
   copy.classList.remove("is-visible");
   terminal.classList.remove("is-present", "is-hit");
   for (const target of targets) target.classList.remove("is-seen", "is-hit");
-  for (const sprite of sprites) sprite.getAnimations().forEach((animation) => animation.cancel());
   flight.style.removeProperty("--gate-edge");
   bio.hidden = true;
   statsButton.hidden = true;

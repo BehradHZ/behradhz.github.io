@@ -1,3 +1,4 @@
+html { scrollbar-gutter: stable; }
 .opening { padding-block: clamp(1.25rem, 3.2vw, 3rem) 2rem; }
 .opening-stage {
   --motion: cubic-bezier(.65, 0, .35, 1);
@@ -108,7 +109,7 @@
 .flight-ascii { clip-path: inset(0 0 0 var(--gate-edge, 100%)); }
 .flight-sprite { position: absolute; inset: 0 auto auto 0; aspect-ratio: 72 / 98; overflow: hidden; transform-origin: top left; }
 .flight-photo img { position: absolute; width: 333.333%; max-width: none; height: auto; left: -123%; top: -19.5%; }
-.flight-ascii img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.flight-ascii :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .terminal-bio { position: absolute; inset: .9rem 46% .9rem clamp(.8rem, 4vw, 3rem); overflow: auto; scrollbar-color: #825d47 transparent; }
 .terminal-user { padding-bottom: .55rem; border-bottom: 1px solid var(--terminal-line); margin-bottom: .48rem; font: 700 clamp(1rem, 2vw, 1.6rem)/1.25 var(--mono); }
 .terminal-fields { display: grid; gap: .27rem; }
@@ -244,8 +245,7 @@
 [data-theme="light"] .terminal-art-slot,
 [data-theme="light"] .terminal-art-slot .portal-code { background: transparent; }
 [data-theme="light"] .terminal-art-slot .is-selection-layer { color: #2b2e38; }
-[data-theme="light"] .terminal-fallback-art,
-[data-theme="light"] .flight-ascii img[hidden] { display: none; }
+[data-theme="light"] .terminal-fallback-art { display: none; }
 
 .portal-flight.is-crossing::after {
   content: "";
@@ -261,7 +261,6 @@
   background: #ffe4ba;
   box-shadow: 0 0 9px 1px #e9b483;
 }
-.flight-ascii canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-stage="cut"] .intro-original {
   animation: clear-scene .16s var(--motion) both;
 }
@@ -282,18 +281,25 @@
   color: #ffeac4;
   background: #74442b;
   border-radius: .07em;
-  transform: rotate(-7deg);
-  animation: rebus-arrive .25s var(--motion) both;
+  --rest-angle: -7deg;
+  --tilt: -13deg;
+  transform: rotate(var(--rest-angle));
+  animation: rebus-arrive .38s var(--motion) both, rebus-drift 4.8s .38s ease-in-out infinite;
 }
 .hero-rebus img { width: 100%; height: 100%; object-fit: cover; }
-.rebus-look { transform: rotate(-8deg) translateY(-.04em); }
-.rebus-spark { width: .52em; background: none; color: var(--acid); transform: rotate(12deg); }
-.rebus-spark::before { content: "✦"; font: 400 .62em/1 Georgia, serif; }
-.rebus-player { width: 1.22em; height: 1em; margin-inline: .35em .1em; vertical-align: -.1em; }
+.rebus-look { --rest-angle: -8deg; }
+.rebus-spark { --rest-angle: 12deg; --tilt: 18deg; width: .52em; background: none; color: var(--acid); }
+.rebus-spark::before { content: "✦"; font: 400 .62em/1 Georgia, serif; animation: rebus-spin 9s ease-in-out infinite; }
+.rebus-player { --tilt: 15deg; width: 1.22em; height: 1em; margin-inline: .35em .1em; vertical-align: -.1em; }
 .rebus-player img { object-position: center 22%; }
-.rebus-prompt { width: 1.45em; height: .96em; margin-inline: .35em .08em; vertical-align: -.08em; }
+.rebus-prompt { --rest-angle: 6deg; --tilt: 16deg; width: 1.45em; height: .96em; margin-inline: .35em .08em; vertical-align: -.08em; }
 .rebus-prompt::before { content: ">_"; font: 700 .7em/1 var(--mono); }
-@keyframes rebus-arrive { from { scale: .62; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes rebus-arrive {
+  from { scale: .6; opacity: 0; translate: 0 .24em; rotate: var(--tilt); }
+  68% { scale: 1.08; opacity: 1; translate: 0 -.09em; rotate: 0deg; }
+  to { scale: 1; opacity: 1; translate: 0; rotate: 0deg; }
+}
+@keyframes rebus-drift { 0%, 100% { translate: 0; } 50% { translate: 0 -.09em; } }
 
 [data-liquid="true"] #hero-title [data-headline] {
   --lava-a: var(--ink);
@@ -326,5 +332,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-opening="done"] :is(.masthead, .opening-links, .work, .rebus, .archive-footer),
   [data-liquid="true"] #hero-title [data-headline],
-  .hero-rebus { animation: none; }
+  .hero-rebus,
+  .rebus-spark::before { animation: none; }
 }
