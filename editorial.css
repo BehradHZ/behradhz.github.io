@@ -253,3 +253,21 @@
 [data-theme="light"] .full-stat { background: #faeee2; }
 [data-theme="light"] .full-stat:is(:hover, [aria-expanded="true"]) { color: #fff; background: #874820; }
 [data-theme="light"] .terminal-field dt { color: #344f78; }
+
+
+/* The archive uses foreground tokens, not the page background token. */
+.archive-footer, .archive-footer .archive-main a { color: var(--ink); }
+.archive-plate { color: var(--acid); }
+.archive-plate dt { color: var(--muted); }
+.archive-plate dd { color: var(--ink); }
+.rebus-pop { animation: rebus-spin 9s linear infinite; }
+.cubist-art img { object-fit: contain; max-height: none; }
+@media (max-width: 48rem) {
+  .masthead-inner { flex-wrap: wrap; gap: .5rem; padding-block: .5rem; }
+  .masthead nav { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; column-gap: .85rem; row-gap: .45rem; }
+  .masthead nav a, .masthead nav button { min-height: 2.5rem; display: inline-flex; align-items: center; }
+  .masthead nav button[hidden] { display: none; }
+  .about-hero { gap: 1.25rem; }
+  .cubist-art { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .rebus-pop { animation: none; } }

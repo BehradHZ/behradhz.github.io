@@ -36,6 +36,7 @@ const rebusPieces = new Map(copyLines.map(([line]) => {
 const bioLines = [...bio.querySelectorAll("[data-type]")].map((node) => [node, node.textContent]);
 const plainCode = document.querySelector('[data-art-source="120"]').content.textContent;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const compactLayout = matchMedia("(max-width: 48rem)");
 const replayButton = document.querySelector("[data-replay]");
 let toggling = false;
 let paintPortal;
@@ -115,7 +116,7 @@ async function paintFlightArt(glyphs) {
         const char = text[i];
         if (char === " ") continue;
         const column = col + i;
-        const delay = ((row * 17 + column * 13) % 7) * width * .6;
+        const delay = .06 + ((row * 17 + column * 13) % 9) * .035;
         columns[column]?.push({ char, color, y: row * height + 10.8, delay });
       }
       col += text.length;
@@ -142,8 +143,9 @@ async function paintFlightArt(glyphs) {
     const progressAtEdge = edgeFraction * canvas.width;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (progressAtEdge >= canvas.width) return;
-    const span = 17 * width * settling;
-    if (span < width || progressAtEdge + span <= 0) {
+    const span = 17 * width;
+    const strength = settling * settling * (3 - 2 * settling);
+    if (strength === 0 || progressAtEdge + span <= 0) {
       ctx.drawImage(settled, 0, 0);
       return;
     }
@@ -159,11 +161,15 @@ async function paintFlightArt(glyphs) {
     for (let i = first; i < last; i++) {
       const distance = i * width - progressAtEdge;
       for (const glyph of columns[i]) {
-        const delay = Math.min(glyph.delay * settling, span * .4) * Math.max(0, 1 - distance / span);
-        const progress = Math.max(0, (distance - delay) / span);
-        if (progress === 0) continue;
-        const x = progressAtEdge + span * progress ** 2 * (2 - progress);
-        drawGlyph(ctx, glyph, x);
+        // Each character has its own release point. Start slowly, accelerate,
+        // then converge continuously onto the cached, correctly spaced glyph.
+        const t = Math.max(0, Math.min(1, distance / span));
+        const u = Math.max(0, (t - glyph.delay) / (1 - glyph.delay));
+        const eased = u * u * (2 - u);
+        const x = i * width + (span * eased - distance) * strength;
+        ctx.globalAlpha = 1 - strength * (1 - Math.min(1, u * 12));
+        if (ctx.globalAlpha > 0) drawGlyph(ctx, glyph, x);
+        ctx.globalAlpha = 1;
       }
     }
   };
@@ -232,6 +238,7 @@ async function carryPortrait() {
   };
   const end = localRect(slot);
   const edge = localRect(terminal).x;
+  if (end.width <= 0 || edge <= 12) return;
   const windupWidth = Math.min(end.width, edge - 12);
   const windup = {
     x: edge - windupWidth - 12,
@@ -242,11 +249,15 @@ async function carryPortrait() {
     sprite.style.width = end.width + "px";
     sprite.style.transform = flightPose(start, end.width);
   }
+  // Reset the moving canvas before it can become visible (including on Replay).
+  paintPortal?.(1, 1);
   opening.dataset.stage = "flight";
-  await Promise.all([fly(start, windup, end.width, 245), glitchIn(terminal)]);
+  terminal.classList.add("is-present");
+  await fly(start, windup, end.width, 250);
+  if (compactLayout.matches || reducedMotion.matches) return;
   flight.style.setProperty("--gate-edge", edge + "px");
   flight.classList.add("is-crossing");
-  await fly(windup, end, end.width, 710, (pose, progress) => {
+  await fly(windup, end, end.width, 950, (pose, progress) => {
     paintPortal?.((edge - pose.x) / pose.width, Math.min(1, (1 - progress) * 5));
   });
 }
@@ -319,15 +330,17 @@ async function introduction() {
         await glitchIn(target);
         await wait(target === targets[0] ? 110 : 28);
       }
-      await stageMask.decode().catch(() => {});
+      // Keep the scanned scene visible until the mask and ASCII renderer are ready.
+      // No network/font wait is allowed between isolation and the portal flight.
+      await Promise.all([stageMask.decode().catch(() => {}), artReady]);
       opening.dataset.stage = "cut";
       for (const target of targets) target.classList.add("is-hit");
       await wait(130);
       opening.dataset.stage = "isolated";
       for (const target of targets) target.classList.remove("is-seen", "is-hit");
-      await wait(72);
-      await artReady;
-      await carryPortrait();
+      if (!compactLayout.matches && !reducedMotion.matches) {
+        await carryPortrait();
+      }
     }
   }
   await artReady;
@@ -396,9 +409,10 @@ statsButton.addEventListener("click", async () => {
   replayButton.disabled = false;
 });
 
-async function playIntroduction() {
+async function playIntroduction(replay = false) {
   replayButton.disabled = true;
-  document.documentElement.dataset.opening = "playing";
+  // Only the first opening hides the rest of the page. Replay keeps its layout.
+  if (!replay) document.documentElement.dataset.opening = "playing";
   opening.dataset.stage = "photo";
   opening.dataset.expanded = "false";
   opening.dataset.copyDone = "false";
@@ -414,6 +428,10 @@ async function playIntroduction() {
   statsButton.hidden = true;
   statsButton.setAttribute("aria-expanded", "false");
   try {
+    if (replay) {
+      await animate(280, (progress) => { opening.style.opacity = String(progress); });
+      opening.style.removeProperty("opacity");
+    }
     await introduction();
   } catch {
     displayFinal();
@@ -423,16 +441,20 @@ async function playIntroduction() {
     opening.dataset.liquid = "true";
     statsButton.hidden = false;
   } finally {
+    opening.style.removeProperty("opacity");
     document.documentElement.dataset.opening = "done";
     replayButton.disabled = false;
   }
 }
 
 replayButton.hidden = false;
-replayButton.addEventListener("click", () => {
+replayButton.addEventListener("click", async () => {
+  if (replayButton.disabled || toggling) return;
+  replayButton.disabled = true;
   const selection = window.getSelection();
   if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
-  window.scrollTo({ top: 0, behavior: "instant" });
-  playIntroduction();
+  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
+  await animate(240, (progress) => { opening.style.opacity = String(1 - progress); });
+  await playIntroduction(true);
 });
 playIntroduction();
