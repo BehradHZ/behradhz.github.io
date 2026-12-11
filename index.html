@@ -12,27 +12,11 @@
   <link rel="stylesheet" href="intro.css">
   <script src="chronos.js" defer></script>
   <script src="site.js" defer></script>
-  <script src="masthead.js" defer></script>
-  <script src="vision.js" defer></script>
   <script src="intro.js" defer></script>
   <title>Pattern Index — Behrad Hozouri</title>
 </head>
 <body class="home-page" id="top">
   <a class="skip" href="#work">Skip to projects</a>
-  <header class="masthead">
-    <div class="shell masthead-inner">
-      <a class="wordmark" href="#top" aria-label="Behrad Hozouri, top of page">
-        <span class="mark" aria-hidden="true"></span><span>BEHRAD<br>HOZOURI</span>
-      </a>
-      <nav aria-label="Main navigation">
-        <a href="#work">Work</a>
-        <a href="about/">About</a>
-        <a href="https://github.com/BehradHZ">GitHub</a>
-        <button type="button" class="vision-toggle" data-vision-toggle aria-pressed="false" aria-label="Computer vision overlay" hidden><span class="vision-toggle-icon" aria-hidden="true"></span><span>Vision <span data-vision-state>off</span></span></button>
-      </nav>
-    </div>
-  </header>
-
   <main class="shell">
     <section class="opening" aria-labelledby="hero-title">
       <div class="opening-stage" data-intro data-stage="photo" data-expanded="false">
@@ -67,6 +51,10 @@
           <header class="intro-chrome">
             <span>~/profile</span>
             <div class="terminal-controls">
+              <nav class="terminal-nav" aria-label="Main navigation">
+                <a href="#work">Work</a>
+                <a href="about/">About</a>
+              </nav>
               <span aria-hidden="true">tty0</span>
               <button type="button" class="full-stat" aria-expanded="false" aria-controls="terminal-stats" hidden>Details</button>
             </div>

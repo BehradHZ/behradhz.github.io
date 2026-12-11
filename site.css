@@ -28,7 +28,7 @@
   font-synthesis: none;
   color-scheme: dark;
   scroll-behavior: smooth;
-  scroll-padding-top: 5.4rem;
+  scroll-padding-top: 1rem;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -157,7 +157,6 @@ nav a:not(.github-nav):hover, .minor-link:hover, .footer a:hover { text-decorati
   .hero h1 { font-size: clamp(3rem, 7.9vw, 5.6rem); }
 }
 @media (max-width: 48rem) {
-  :root { scroll-padding-top: 4.55rem; }
   .shell { width: calc(100% - 2rem); }
   .masthead-inner, .footer-inner { min-height: 3.8rem; }
   .hero { grid-template-columns: 1fr; gap: 1.65rem; padding-block: 2.45rem 2.45rem; }
