@@ -15,8 +15,6 @@ const statsButton = opening.querySelector(".full-stat");
 const bio = opening.querySelector(".terminal-bio");
 const copy = opening.querySelector(".opening-copy");
 const copyLines = [...copy.querySelectorAll("[data-headline], [data-lede]")].map((node) => [node, node.textContent]);
-const notes = opening.querySelector(".portrait-notes");
-const noteLines = [...notes.querySelectorAll("[data-note-text]")].map((node) => [node, node.textContent]);
 const rebusPieces = new Map(copyLines.map(([line]) => {
   let offset = 0;
   let start = 0;
@@ -200,11 +198,9 @@ const portraitReady = fetchAscii("assets/terminal-60.json").then((source) => {
   const art = prepareGlyphs(canvas, source, source.columns, source.rows, 13.1, 50);
   slot.prepend(canvas);
   finalCode.textContent = source.text;
-  finalCode.classList.add("is-selection-layer", "is-person-code");
   return art;
 }).catch(() => {
   finalCode.textContent = plainCode;
-  finalCode.classList.add("is-selection-layer", "is-person-code");
   fallbackArt.hidden = false;
   return null;
 });
@@ -371,18 +367,19 @@ async function introduction() {
   opening.dataset.stage = "ready";
   clearSceneMotion();
   visionBoxes.replaceChildren();
-  await revealCopy();
+  await Promise.all([revealCopy(), revealTerminal()]);
+  statsButton.hidden = false;
+}
 
-  const portrait = await portraitReady;
-  portrait?.reset();
+async function revealTerminal() {
   terminal.classList.add("is-present");
-  if (!reducedMotion.matches) await glitchIn(terminal);
+  const frame = reducedMotion.matches ? Promise.resolve() : glitchIn(terminal);
+  const [portrait] = await Promise.all([portraitReady, frame]);
   clearSceneMotion();
   if (portrait) {
     activeArt = portrait;
     await animate(1250, (progress) => portrait.reveal(progress));
   }
-  statsButton.hidden = false;
 }
 
 function selectCode() {
@@ -416,9 +413,7 @@ statsButton.addEventListener("click", async () => {
     opening.dataset.liquid = "false";
     await animate(460, (progress) => {
       for (const [node, text] of copyLines) renderRebus(node, text, Math.ceil(text.length * (1 - progress)));
-      for (const [node, text] of noteLines) node.textContent = text.slice(0, Math.ceil(text.length * (1 - progress)));
     });
-    notes.classList.add("is-cleared");
     copy.classList.remove("is-visible");
     opening.dataset.expanded = "true";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
@@ -437,10 +432,7 @@ statsButton.addEventListener("click", async () => {
     bio.hidden = true;
     opening.dataset.expanded = "false";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
-    notes.classList.remove("is-cleared");
-    await Promise.all([revealCopy(), animate(460, (progress) => {
-      for (const [node, text] of noteLines) node.textContent = text.slice(0, Math.floor(text.length * progress));
-    })]);
+    await revealCopy();
   }
   toggling = false;
   replayButton.disabled = false;
@@ -457,8 +449,7 @@ async function playIntroduction(replay = false) {
   opening.dataset.expanded = "false";
   opening.dataset.copyDone = "false";
   opening.dataset.liquid = "false";
-  notes.classList.remove("is-cleared");
-  for (const [node, text] of noteLines) node.textContent = text;
+  void portraitReady.then((portrait) => portrait?.reset());
   copy.classList.remove("is-visible");
   terminal.classList.remove("is-present");
   bio.hidden = true;
