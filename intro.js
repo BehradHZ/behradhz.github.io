@@ -36,7 +36,7 @@ const rebusPieces = new Map(copyLines.map(([line]) => {
 const bioLines = [...bio.querySelectorAll("[data-type]")].map((node) => [node, node.textContent]);
 const plainCode = document.querySelector('[data-art-source="120"]').content.textContent;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const compactLayout = matchMedia("(max-width: 48rem)");
+const compactLayout = matchMedia("(max-width: 48rem), (max-height: 34rem) and (hover: none) and (pointer: coarse)");
 const replayButton = document.querySelector("[data-replay]");
 let toggling = false;
 let paintPortal;
@@ -458,6 +458,7 @@ replayButton.addEventListener("click", async () => {
   if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
   window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
   await animate(240, (progress) => { opening.style.opacity = String(1 - progress); });
+  if (compactLayout.matches) window.scrollTo({ top: 0, behavior: "instant" });
   await playIntroduction(true);
 });
 playIntroduction();
