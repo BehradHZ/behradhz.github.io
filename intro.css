@@ -32,7 +32,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   content: "";
   position: absolute;
   inset: 0;
-  background: #d06424;
+  background: var(--acid);
   transform-origin: left center;
   transform: scaleX(0);
 }
@@ -70,7 +70,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   flex: none;
   width: .18em;
   height: .18em;
-  background: #111c40;
+  background: var(--paper);
 }
 @keyframes marquee-background-enter { to { transform: scaleX(1); } }
 @keyframes marquee-text-enter { to { transform: translateX(0); } }
