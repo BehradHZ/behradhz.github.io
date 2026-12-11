@@ -227,7 +227,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 .terminal-bio { position: absolute; inset: var(--bio-top, .85rem) calc(100cqw - var(--portal-left) + 1rem) var(--bio-bottom, .85rem) 1.15rem; overflow: auto; scrollbar-color: #555d6c transparent; display: flex; flex-direction: column; justify-content: safe center; }
 .terminal-user { flex-shrink: 0; padding-bottom: .55rem; border-bottom: 1px solid var(--terminal-line); margin-bottom: .48rem; font: 700 clamp(1rem, 2vw, 1.6rem)/1.25 var(--mono); }
-.terminal-fields { display: grid; gap: .4rem; flex: 1 0 auto; align-content: space-between; }
+.terminal-fields { display: grid; gap: .25rem; flex: 0 0 auto; align-content: start; }
 .terminal-fields h3:not(:first-child) { margin-top: clamp(.4rem, 1.8dvh, 1rem); }
 .terminal-fields h3, .terminal-fields dl, .terminal-fields dd { margin: 0; min-width: 0; }
 .terminal-fields h3 { color: #b7c8e3; font: 700 .82rem/1.45 var(--mono); padding-top: .2rem; }
