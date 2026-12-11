@@ -2,16 +2,15 @@
 
 const opening = document.querySelector("[data-intro]");
 const stagePhoto = opening.querySelector(".intro-original");
-const stageMask = opening.querySelector(".intro-aligned");
+const scene = opening.querySelector(".intro-scene");
+const scanArt = scene.querySelector(".scan-ascii");
+const stack = scene.querySelector(".ascii-stack");
 const plane = opening.querySelector(".scene-plane");
 const scanner = opening.querySelector(".intro-scan-line");
-const targets = [...opening.querySelectorAll("[data-detect]")];
 const terminal = opening.querySelector(".intro-terminal");
 const slot = opening.querySelector(".terminal-art-slot");
 const finalCode = slot.querySelector(".portal-code");
 const fallbackArt = slot.querySelector(".terminal-fallback-art");
-const flight = opening.querySelector(".portal-flight");
-const sprites = [...flight.querySelectorAll(".flight-sprite")];
 const statsButton = opening.querySelector(".full-stat");
 const bio = opening.querySelector(".terminal-bio");
 const copy = opening.querySelector(".opening-copy");
@@ -39,7 +38,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const compactLayout = matchMedia("(max-width: 48rem), (max-height: 34rem) and (hover: none) and (pointer: coarse)");
 const replayButton = document.querySelector("[data-replay]");
 let toggling = false;
-let paintPortal;
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -66,200 +64,256 @@ function animate(duration, update) {
   });
 }
 
-function coloredGlyphs(ansi) {
-  const pattern = /\x1b\[(0|38;2;(\d+);(\d+);(\d+))m/g;
-  const output = document.createDocumentFragment();
-  let end = 0;
-  let rgb;
-  function append(text) {
-    if (!text) return;
-    if (!rgb || !/\S/.test(text)) {
-      output.append(text);
-    } else {
-      const span = document.createElement("span");
-      span.style.color = `rgb(${rgb.join(", ")})`;
-      span.textContent = text;
-      output.append(span);
-    }
-  }
-  for (const match of ansi.matchAll(pattern)) {
-    append(ansi.slice(end, match.index));
-    rgb = match[1] === "0" ? null : match.slice(2, 5).map(Number);
-    end = match.index + match[0].length;
-  }
-  append(ansi.slice(end));
-  return output;
+const sceneTiming = "cubic-bezier(.36, 0, .2, 1)";
+const sceneAnimations = [];
+const layerLayout = [
+  { key: "sky", label: "SKY", x: .30, y: -.22, z: -64 },
+  { key: "forest", label: "TREES", x: .11, y: -.08, z: -12 },
+  { key: "guardrail", label: "GUARDRAIL", x: .04, y: .04, z: 31 },
+  { key: "person", label: "PERSON", x: -.27, y: .16, z: 85 },
+];
+
+function sceneMotion(element, frames, duration, options = {}) {
+  const animation = element.animate(frames, {
+    duration, easing: sceneTiming, fill: "both", ...options,
+  });
+  sceneAnimations.push(animation);
+  return animation.finished.catch(() => {});
 }
 
-async function paintFlightArt(glyphs) {
-  await document.fonts.load('400 14px "IBM Plex Mono"').catch(() => {});
+function clearSceneMotion() {
+  for (const animation of sceneAnimations.splice(0)) animation.cancel();
+}
+
+function makeCanvas(width, height) {
   const canvas = document.createElement("canvas");
-  const width = 8.4;
-  const height = 13.45;
-  canvas.width = Math.ceil(120 * width);
-  canvas.height = Math.ceil(102 * height);
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+function renderAsciiLayer({ text, rgb }, columns, rows, crop) {
+  const lines = text.split("\n");
+  const colors = atob(rgb);
+  if (lines.length !== rows || lines.some((line) => line.length !== columns)) {
+    throw new Error("ASCII layer dimensions do not match the scene");
+  }
+
+  let left = crop ? columns : 0;
+  let right = crop ? 0 : columns;
+  let top = crop ? rows : 0;
+  let bottom = crop ? 0 : rows;
+  for (const [y, line] of lines.entries()) {
+    for (let x = 0; x < columns; x++) {
+      if (line[x] === " ") continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  if (left >= right || top >= bottom) throw new Error("Empty ASCII layer");
+
+  const cellWidth = 8;
+  const cellHeight = (columns * cellWidth) / (rows * 2);
+  const canvas = makeCanvas((right - left) * cellWidth, Math.ceil((bottom - top) * cellHeight));
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const font = '400 14px "IBM Plex Mono", monospace';
-  const columns = Array.from({ length: 120 }, () => []);
-  let row = 0;
-  let col = 0;
-  for (const run of glyphs.childNodes) {
-    const color = run instanceof HTMLElement ? run.style.color : "#b1b8c5";
-    const lines = run.textContent.split("\n");
-    for (const [index, text] of lines.entries()) {
-      if (index) {
-        row++;
-        col = 0;
-      }
-      for (let i = 0; i < text.length; i++) {
-        const char = text[i];
-        if (char === " ") continue;
-        const column = col + i;
-        const delay = .06 + ((row * 17 + column * 13) % 9) * .035;
-        columns[column]?.push({ char, color, y: row * height + 10.8, delay });
-      }
-      col += text.length;
+  ctx.font = '12px "IBM Plex Mono", monospace';
+  ctx.textAlign = "center";
+  let offset = 0;
+  for (let y = top; y < bottom; y++) {
+    for (let x = left; x < right; x++) {
+      const glyph = lines[y][x];
+      if (glyph === " ") continue;
+      // The packed asset stores one RGB triplet for each non-space cell, in reading order.
+      const channel = () => Math.round(colors.charCodeAt(offset++) * .87 + 30);
+      ctx.fillStyle = `rgb(${channel()} ${channel()} ${channel()})`;
+      ctx.fillText(glyph, (x - left + .5) * cellWidth, (y - top + .8) * cellHeight);
     }
   }
-  const settled = document.createElement("canvas");
-  settled.width = canvas.width;
-  settled.height = canvas.height;
-  const settledContext = settled.getContext("2d");
-  if (!settledContext) return;
-  settledContext.font = font;
-  ctx.font = font;
-  function drawGlyph(context, glyph, x) {
-    context.fillStyle = glyph.color;
-    context.fillText(glyph.char, x, glyph.y);
-  }
-  columns.forEach((column, i) => {
-    for (const glyph of column) drawGlyph(settledContext, glyph, i * width);
+  if (offset !== colors.length) throw new Error("ASCII palette does not match the glyphs");
+  return { canvas, left, top, right, bottom, lines: lines.slice(top, bottom).map((line) => line.slice(left, right)) };
+}
+
+async function prepareAsciiScene() {
+  const response = await fetch("assets/intro-ascii.json");
+  if (!response.ok) throw new Error("ASCII scene unavailable");
+  const { columns, rows, layers } = await response.json();
+  await document.fonts.load('12px "IBM Plex Mono"').catch(() => {});
+
+  const full = renderAsciiLayer(layers.full, columns, rows, false).canvas;
+  full.className = "stack-full";
+  scanArt.width = full.width;
+  scanArt.height = full.height;
+  scanArt.getContext("2d").drawImage(full, 0, 0);
+  stack.append(full);
+
+  const segments = layerLayout.map((layout) => {
+    const { key, label } = layout;
+    const art = renderAsciiLayer(layers[key], columns, rows, true);
+    const wrapper = document.createElement("div");
+    wrapper.className = "ascii-segment";
+    wrapper.dataset.layer = key;
+    Object.assign(wrapper.style, {
+      left: `${100 * art.left / columns}%`,
+      top: `${100 * art.top / rows}%`,
+      width: `${100 * (art.right - art.left) / columns}%`,
+      height: `${100 * (art.bottom - art.top) / rows}%`,
+    });
+    const bounds = document.createElement("div");
+    bounds.className = "ascii-bounds";
+    const tag = document.createElement("span");
+    tag.dataset.label = label;
+    bounds.append(tag);
+    wrapper.append(art.canvas, bounds);
+    return { ...layout, ...art, wrapper, bounds };
   });
+  stack.append(...segments.map(({ wrapper }) => wrapper));
 
-  const movingArt = flight.querySelector(".flight-ascii .flight-sprite");
-  movingArt.replaceChildren(canvas);
-  paintPortal = (edgeFraction, settling) => {
-    const progressAtEdge = edgeFraction * canvas.width;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (progressAtEdge >= canvas.width) return;
-    const span = 17 * width;
-    const strength = settling * settling * (3 - 2 * settling);
-    if (strength === 0 || progressAtEdge + span <= 0) {
-      ctx.drawImage(settled, 0, 0);
-      return;
-    }
-
-    // Keep the settled columns cached. The columns near the gate emerge with individual delays.
-    const first = Math.max(0, Math.ceil(progressAtEdge / width));
-    const last = Math.min(columns.length, Math.ceil((progressAtEdge + span) / width));
-    const settledX = Math.min(canvas.width, Math.round(last * width));
-    if (settledX < canvas.width) {
-      const rest = canvas.width - settledX;
-      ctx.drawImage(settled, settledX, 0, rest, canvas.height, settledX, 0, rest, canvas.height);
-    }
-    for (let i = first; i < last; i++) {
-      const distance = i * width - progressAtEdge;
-      for (const glyph of columns[i]) {
-        // Each character has its own release point. Start slowly, accelerate,
-        // then converge continuously onto the cached, correctly spaced glyph.
-        const t = Math.max(0, Math.min(1, distance / span));
-        const u = Math.max(0, (t - glyph.delay) / (1 - glyph.delay));
-        const eased = u * u * (2 - u);
-        const x = i * width + (span * eased - distance) * strength;
-        ctx.globalAlpha = 1 - strength * (1 - Math.min(1, u * 12));
-        if (ctx.globalAlpha > 0) drawGlyph(ctx, glyph, x);
-        ctx.globalAlpha = 1;
-      }
-    }
-  };
+  const person = segments.find(({ key }) => key === "person");
+  const portrait = makeCanvas(person.canvas.width, person.canvas.height);
+  portrait.className = "terminal-portrait";
+  portrait.setAttribute("aria-hidden", "true");
+  portrait.getContext("2d").drawImage(person.canvas, 0, 0);
+  slot.prepend(portrait);
+  finalCode.textContent = person.lines.join("\n");
+  finalCode.classList.add("is-selection-layer", "is-person-code");
+  return { full, segments, person };
 }
 
-const artReady = fetch("assets/terminal-120.json")
-  .then((response) => {
-    if (!response.ok) throw new Error("ASCII source unavailable");
-    return response.json();
-  })
-  .then(async (source) => {
-    const glyphs = coloredGlyphs(source);
-    if (glyphs.textContent !== plainCode) throw new Error("ASCII rows changed");
-    const painting = paintFlightArt(glyphs.cloneNode(true)).catch(() => {});
-    finalCode.append(glyphs);
-    await painting;
-  })
-  .catch(() => {
-    finalCode.textContent = plainCode;
-    fallbackArt.hidden = false;
-    finalCode.classList.add("is-selection-layer");
-  });
+const artReady = prepareAsciiScene().catch(() => {
+  finalCode.textContent = plainCode;
+  fallbackArt.hidden = false;
+  finalCode.classList.add("is-selection-layer");
+  return null;
+});
 
-async function glitchIn(node) {
-  const visibleClass = node === terminal ? "is-present" : "is-seen";
-  for (const gap of [32, 43]) {
-    node.classList.add(visibleClass, "is-hit");
-    await wait(gap);
-    node.classList.remove(visibleClass, "is-hit");
-    await wait(29);
+function stackPose(x, y, scale, tilt = "") {
+  return `translate(-50%, -50%) translate(${x}px, ${y}px) ${tilt} scale(${scale})`;
+}
+
+function fitLayerStack(viewport, segments, width) {
+  const tilt = "rotateX(23deg) rotateY(-27deg) rotateZ(-12deg)";
+  let x = 0;
+  let y = 0;
+  let scale = 1;
+  for (const segment of segments) {
+    const separation = `translate3d(${width * segment.x}px, ${width * segment.y}px, ${segment.z}px)`;
+    segment.wrapper.style.setProperty("--separated", separation);
+    segment.wrapper.style.transform = separation;
   }
-  node.classList.add(visibleClass);
-}
-
-function localRect(element) {
-  const root = opening.getBoundingClientRect();
-  const bounds = element.getBoundingClientRect();
-  return { x: bounds.left - root.left, y: bounds.top - root.top, width: bounds.width };
-}
-
-function flightPose(position, width) {
-  return `translate(${position.x}px, ${position.y}px) scale(${position.width / width})`;
-}
-
-function fly(from, to, referenceWidth, duration, onFrame) {
-  return animate(duration, (progress) => {
-    const pose = {
-      x: from.x + (to.x - from.x) * progress,
-      y: from.y + (to.y - from.y) * progress,
-      width: from.width + (to.width - from.width) * progress,
-    };
-    const transform = flightPose(pose, referenceWidth);
-    for (const sprite of sprites) sprite.style.transform = transform;
-    sprites[0].style.filter = `blur(${Math.sin(Math.PI * progress) * .85}px)`;
-    onFrame?.(pose, progress);
-  });
-}
-
-async function carryPortrait() {
-  const scene = localRect(plane);
-  const sceneWidth = scene.width * .3;
-  const start = {
-    x: scene.x + sceneWidth * 1.23,
-    y: scene.y + sceneWidth / (72 / 98) * .195,
-    width: sceneWidth,
-  };
-  const end = localRect(slot);
-  const edge = localRect(terminal).x;
-  if (end.width <= 0 || edge <= 12) return;
-  const windupWidth = Math.min(end.width, edge - 12);
-  const windup = {
-    x: edge - windupWidth - 12,
-    y: end.y + (end.width - windupWidth) / (72 / 98) / 2,
-    width: windupWidth,
-  };
-  for (const sprite of sprites) {
-    sprite.style.width = end.width + "px";
-    sprite.style.transform = flightPose(start, end.width);
+  // Measure the projected frame and its labels while the stack is still hidden.
+  for (let pass = 0; pass < 2; pass++) {
+    stack.style.transform = stackPose(x, y, scale, tilt);
+    const rects = segments.flatMap(({ bounds }) => [
+      bounds.getBoundingClientRect(),
+      bounds.firstElementChild.getBoundingClientRect(),
+    ]);
+    const left = Math.min(...rects.map((rect) => rect.left));
+    const right = Math.max(...rects.map((rect) => rect.right));
+    const top = Math.min(...rects.map((rect) => rect.top));
+    const bottom = Math.max(...rects.map((rect) => rect.bottom));
+    const fit = Math.min(1, (viewport.width - 30) / (right - left), (viewport.height - 30) / (bottom - top));
+    x += (viewport.left + viewport.width / 2 - (left + right) / 2) * fit;
+    y += (viewport.top + viewport.height / 2 - (top + bottom) / 2) * fit;
+    scale *= fit;
   }
-  // Reset the moving canvas before it can become visible (including on Replay).
-  paintPortal?.(1, 1);
+  for (const { wrapper } of segments) wrapper.style.removeProperty("transform");
+  stack.style.removeProperty("transform");
+  return stackPose(x, y, scale, tilt);
+}
+
+async function scanPhoto() {
+  const viewport = scene.getBoundingClientRect();
+  const image = plane.getBoundingClientRect();
+  const start = Math.max(0, viewport.left - image.left);
+  const end = Math.min(image.width, viewport.right - image.left);
+  const clip = (edge) => 100 * edge / image.width;
+  const scanDuration = 1100;
+  opening.dataset.stage = "scan";
+  await Promise.all([
+    sceneMotion(stagePhoto, [start, end].map((x) => ({ clipPath: `inset(0 0 0 ${clip(x)}%)` })), scanDuration),
+    sceneMotion(scanArt, [start, end].map((x) => ({ clipPath: `inset(0 ${100 - clip(x)}% 0 0)` })), scanDuration),
+    sceneMotion(scanner, [start, end - 2].map((x) => ({ transform: `translateX(${x}px)` })), scanDuration),
+  ]);
+}
+
+function glitchRemoval(segment, delay) {
+  return sceneMotion(segment.wrapper, [
+    { opacity: 1, translate: "0", clipPath: "inset(0)", offset: 0 },
+    { opacity: .94, translate: "7px -2px", clipPath: "inset(12% 0 7%)", offset: .19 },
+    { opacity: .28, translate: "-10px 1px", clipPath: "inset(48% 0 9%)", offset: .4 },
+    { opacity: .72, translate: "4px -1px", clipPath: "inset(9% 0 55%)", offset: .52 },
+    { opacity: .32, translate: "-5px 0", clipPath: "inset(66% 0 16%)", offset: .72 },
+    { opacity: 0, translate: "0", clipPath: "inset(88% 0 12%)", offset: 1 },
+  ], 390, { delay, fill: "forwards", easing: "linear" });
+}
+
+async function landPortrait(person, angledPose, width) {
   opening.dataset.stage = "flight";
+  // Layout the destination now so the animated glyphs meet the exact final canvas.
+  const viewport = scene.getBoundingClientRect();
+  const destination = slot.getBoundingClientRect();
+  const personWidth = parseFloat(person.wrapper.style.width) * width / 100;
+  const personHeight = parseFloat(person.wrapper.style.height) * width / 200;
+  const scale = Math.min(destination.width / personWidth, destination.height / personHeight);
+  const personCenterX = parseFloat(person.wrapper.style.left) * width / 100 + personWidth / 2;
+  const personCenterY = parseFloat(person.wrapper.style.top) * width / 200 + personHeight / 2;
+  const x = destination.left + destination.width / 2 - (viewport.left + viewport.width / 2)
+    - (personCenterX - width / 2) * scale;
+  const y = destination.top + destination.height / 2 - (viewport.top + viewport.height / 2)
+    - (personCenterY - width / 4) * scale;
   terminal.classList.add("is-present");
-  await fly(start, windup, end.width, 250);
-  if (compactLayout.matches || reducedMotion.matches) return;
-  flight.style.setProperty("--gate-edge", edge + "px");
-  flight.classList.add("is-crossing");
-  await fly(windup, end, end.width, 950, (pose, progress) => {
-    paintPortal?.((edge - pose.x) / pose.width, Math.min(1, (1 - progress) * 5));
+  const duration = 1080;
+  await Promise.all([
+    sceneMotion(stack, [{ transform: angledPose }, { transform: stackPose(x, y, scale) }], duration),
+    sceneMotion(person.wrapper, [
+      { transform: person.wrapper.style.getPropertyValue("--separated") },
+      { transform: "translate3d(0, 0, 0)" },
+    ], duration),
+    sceneMotion(person.bounds, [{ opacity: 1 }, { opacity: 0 }], 350),
+    sceneMotion(terminal, [
+      { opacity: 0, clipPath: "inset(48% 0 48%)", offset: 0 },
+      { opacity: .8, translate: "-5px 0", clipPath: "inset(6% 0 20%)", offset: .24 },
+      { opacity: .2, translate: "6px 0", clipPath: "inset(28% 0 7%)", offset: .45 },
+      { opacity: 1, translate: "0", clipPath: "inset(0)", offset: 1 },
+    ], 410, { easing: "linear" }),
+  ]);
+}
+
+async function separateLayers({ full, segments, person }) {
+  const viewport = scene.getBoundingClientRect();
+  const image = plane.getBoundingClientRect();
+  const width = Math.min(viewport.width * (compactLayout.matches ? .66 : .53), viewport.height * 1.02, 1000);
+  stack.style.width = `${width}px`;
+  const startPose = stackPose(
+    image.left + image.width / 2 - (viewport.left + viewport.width / 2),
+    image.top + image.height / 2 - (viewport.top + viewport.height / 2),
+    image.width / width,
+  );
+  const angledPose = fitLayerStack(viewport, segments, width);
+  opening.dataset.stage = "tilt";
+  const rotation = sceneMotion(stack, [{ transform: startPose }, { transform: angledPose }], 1240);
+  await wait(380);
+  if (reducedMotion.matches) return;
+  opening.dataset.stage = "layers";
+  const splitting = segments.map(({ wrapper, bounds }) => {
+    const separation = wrapper.style.getPropertyValue("--separated");
+    return Promise.all([
+      sceneMotion(wrapper, [
+        { opacity: 0, transform: "translate3d(0, 0, 0)" },
+        { opacity: 1, offset: .32 },
+        { opacity: 1, transform: separation },
+      ], 940),
+      sceneMotion(bounds, [{ opacity: 0 }, { opacity: 1 }], 480, { delay: 170 }),
+    ]);
   });
+  await Promise.all([rotation, ...splitting, sceneMotion(full, [{ opacity: 1 }, { opacity: 0 }], 320)]);
+  await wait(340);
+  if (reducedMotion.matches) return;
+  opening.dataset.stage = "glitch";
+  await Promise.all(segments.filter((segment) => segment !== person).map((segment, i) => glitchRemoval(segment, i * 55)));
+  if (!reducedMotion.matches) await landPortrait(person, angledPose, width);
 }
 
 const fragments = "⟐+%#/-=01*";
@@ -317,34 +371,16 @@ async function revealCopy() {
 function displayFinal() {
   opening.dataset.stage = "ready";
   terminal.classList.add("is-present");
-  flight.classList.remove("is-crossing");
 }
 
 async function introduction() {
-  await stagePhoto.decode().catch(() => {});
-  if (!reducedMotion.matches) {
-    opening.dataset.stage = "scan";
-    await Promise.allSettled(scanner.getAnimations().map((animation) => animation.finished));
-    if (!reducedMotion.matches) {
-      for (const target of targets) {
-        await glitchIn(target);
-        await wait(target === targets[0] ? 110 : 28);
-      }
-      // Keep the scanned scene visible until the mask and ASCII renderer are ready.
-      // No network/font wait is allowed between isolation and the portal flight.
-      await Promise.all([stageMask.decode().catch(() => {}), artReady]);
-      opening.dataset.stage = "cut";
-      for (const target of targets) target.classList.add("is-hit");
-      await wait(130);
-      opening.dataset.stage = "isolated";
-      for (const target of targets) target.classList.remove("is-seen", "is-hit");
-      if (!compactLayout.matches && !reducedMotion.matches) {
-        await carryPortrait();
-      }
-    }
+  const [art, photoReady] = await Promise.all([artReady, stagePhoto.decode().then(() => true, () => false)]);
+  if (art && photoReady && !reducedMotion.matches) {
+    await scanPhoto();
+    if (!reducedMotion.matches) await separateLayers(art);
   }
-  await artReady;
   displayFinal();
+  clearSceneMotion();
   await revealCopy();
 }
 
@@ -421,11 +457,8 @@ async function playIntroduction(replay = false) {
   opening.dataset.liquid = "false";
   notes.classList.remove("is-cleared");
   for (const [node, text] of noteLines) node.textContent = text;
-  flight.classList.remove("is-crossing");
   copy.classList.remove("is-visible");
-  terminal.classList.remove("is-present", "is-hit");
-  for (const target of targets) target.classList.remove("is-seen", "is-hit");
-  flight.style.removeProperty("--gate-edge");
+  terminal.classList.remove("is-present");
   bio.hidden = true;
   statsButton.hidden = true;
   statsButton.setAttribute("aria-expanded", "false");
@@ -443,6 +476,7 @@ async function playIntroduction(replay = false) {
     opening.dataset.liquid = "true";
     statsButton.hidden = false;
   } finally {
+    clearSceneMotion();
     opening.style.removeProperty("opacity");
     opening.style.removeProperty("min-height");
     document.documentElement.dataset.opening = "done";

@@ -39,15 +39,10 @@
         <div class="intro-scene">
           <div class="scene-plane">
             <img class="intro-original" src="assets/intro-scene.webp" width="1774" height="887" fetchpriority="high" alt="Behrad Hozouri on an autumn roadside, with trees and a metal guardrail">
-            <img class="intro-aligned" src="assets/intro-mask.webp?v=2" width="1774" height="887" alt="" aria-hidden="true">
-            <div class="intro-detections" aria-hidden="true">
-              <span class="scene-target is-subject" data-detect="person"><span>PERSON</span></span>
-              <span class="scene-target is-tree" data-detect="trees"><span>TREES</span></span>
-              <span class="scene-target is-rail" data-detect="rail"><span>GUARDRAIL</span></span>
-              <span class="scene-target is-sky" data-detect="sky"><span>SKY</span></span>
-            </div>
+            <canvas class="scan-ascii" aria-hidden="true"></canvas>
             <div class="intro-scan-line" aria-hidden="true"></div>
           </div>
+          <div class="ascii-stack" aria-hidden="true"></div>
         </div>
 
         <div class="opening-copy">
@@ -70,9 +65,9 @@
             <button type="button" class="full-stat" aria-expanded="false" aria-controls="terminal-stats" hidden>Profile details</button>
           </header>
           <div class="terminal-body">
-            <div class="terminal-micro" aria-hidden="true"><span>ASCII / 120 COL</span><span class="micro-scale"></span></div>
+            <div class="terminal-micro" aria-hidden="true"><span>ASCII / PERSON</span><span class="micro-scale"></span></div>
             <div class="terminal-art-slot">
-              <pre class="portal-code portrait-text" tabindex="0" aria-label="Selectable 120-column color ASCII portrait" aria-describedby="terminal-copy-help" data-vision="120-column portrait" data-kind="Selectable text"></pre>
+              <pre class="portal-code portrait-text" tabindex="0" aria-label="Selectable color ASCII portrait" aria-describedby="terminal-copy-help" data-vision="ASCII portrait" data-kind="Selectable text"></pre>
               <div class="portrait-notes" aria-label="Profile highlights">
                 <span class="portrait-note note-identity"><span data-note-text>Behrad Hozouri</span></span>
                 <span class="portrait-note note-education"><span data-note-text>Computer Engineering student</span></span>
@@ -114,10 +109,6 @@
           </figcaption>
         </figure>
 
-        <div class="portal-flight" aria-hidden="true">
-          <div class="flight-photo"><div class="flight-sprite"><img src="assets/intro-mask.webp?v=2" width="1774" height="887" alt=""></div></div>
-          <div class="flight-ascii"><div class="flight-sprite"><img src="assets/intro-color-120.webp" width="1552" height="2048" alt=""></div></div>
-        </div>
       </div>
       <div class="opening-links">
         <div class="hero-register">

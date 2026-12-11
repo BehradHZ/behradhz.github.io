@@ -16,54 +16,50 @@ html { scrollbar-gutter: stable; }
   transition: height .58s var(--motion);
 }
 .opening-stage:not([data-stage="ready"]) { z-index: 11; overflow: visible; }
+/* One photo plane for the scan, then a separate perspective stack for the layers. */
 .intro-scene {
-  position: fixed; inset: 0 0 auto; height: 100dvh;
-  display: block; overflow: hidden; background: var(--paper);
+  position: fixed; inset: 0 0 auto; z-index: 2; height: 100dvh;
+  overflow: hidden; background: var(--paper); perspective: 1150px;
 }
 .scene-plane {
-  /* Frame the subject and keep the photo, mask and detections on the same plane. */
-  --subject-focus: .54;
-  --scene-crop: max(0px, calc(200dvh - 100vw));
-  --scan-start: calc(var(--scene-crop) * var(--subject-focus));
-  --scan-end: calc(var(--scan-start) + 100vw - 2px);
-  position: absolute;
-  width: max(100%, 200dvh); aspect-ratio: 2; overflow: hidden;
-  top: 50%; left: calc(var(--subject-focus) * 100%);
-  transform: translate(calc(var(--subject-focus) * -100%), -50%);
+  position: absolute; width: max(100%, 200dvh); aspect-ratio: 2; overflow: hidden;
+  top: 50%; left: 54%; transform: translate(-54%, -50%);
 }
-.is-subject span { left: 35%; }
-.intro-original, .intro-aligned { position: absolute; inset: 0; width: 100%; height: auto; }
-.intro-aligned { visibility: hidden; }
-:is([data-stage="cut"], [data-stage="cut-tail"], [data-stage="isolated"]) .intro-aligned { visibility: visible; }
-[data-stage="cut"] .intro-original { clip-path: polygon(0 0, 100% 0, 100% 13%, 4% 13%, 4% 14%, 96% 14%, 96% 47%, 100% 47%, 100% 49%, 8% 49%, 8% 50%, 93% 50%, 93% 83%, 0 83%); transform: translateX(5px); filter: saturate(1.4); }
-[data-stage="cut-tail"] .intro-original { clip-path: polygon(0 26%, 100% 26%, 100% 29%, 0 29%, 0 64%, 100% 64%, 100% 67%, 0 67%); transform: translateX(-8px); }
-[data-stage="isolated"] .intro-original { visibility: hidden; }
-:is([data-stage="flight"], [data-stage="ready"]) .intro-scene { visibility: hidden; }
-.intro-detections { position: absolute; inset: 0; }
-.scene-target {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
+.intro-original, .scan-ascii, .stack-full, .ascii-segment canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.scan-ascii, .intro-scan-line, .ascii-stack { visibility: hidden; }
+[data-stage="scan"] :is(.scan-ascii, .intro-scan-line) { visibility: visible; }
+.intro-scan-line {
+  position: absolute; inset: 0 auto 0 0; width: 2px;
+  background: #ffe4ba; box-shadow: 0 0 12px 2px var(--terminal-accent); pointer-events: none;
+}
+.ascii-stack {
+  position: absolute; top: 50%; left: 50%; aspect-ratio: 2;
+  transform-style: preserve-3d; pointer-events: none;
+}
+:is([data-stage="tilt"], [data-stage="layers"], [data-stage="glitch"], [data-stage="flight"]) .ascii-stack {
+  visibility: visible;
+}
+:is([data-stage="tilt"], [data-stage="layers"], [data-stage="glitch"], [data-stage="flight"]) .scene-plane {
   visibility: hidden;
-  color: var(--tone);
-  box-shadow: inset 0 0 0 1px currentColor;
-  background: color-mix(in srgb, currentColor 12%, transparent);
 }
-.scene-target.is-seen { visibility: visible; }
-.scene-target.is-hit { outline: 1px solid currentColor; transform: translateX(3px) skewX(-1deg); }
-.scene-target span { position: absolute; top: 0; left: 0; transform: translateY(-100%); background: var(--tone); color: #101218; padding: .18rem .32rem; font: 700 clamp(.56rem, 1.08vw, .75rem)/1.2 var(--mono); white-space: nowrap; }
-.is-subject { --x: 41.5%; --y: 17.8%; --w: 27.5%; --h: 81.7%; --tone: #f0bf91; }
-.is-tree { --x: 19%; --y: 20%; --w: 22%; --h: 64%; --tone: #b6d4ad; }
-.is-rail { --x: 66.5%; --y: 72%; --w: 33%; --h: 27%; --tone: #b6c8ed; }
-.is-sky { --x: 62%; --y: 6%; --w: 20%; --h: 26%; --tone: #c9b9e8; }
-.intro-scan-line { position: absolute; inset: 0 auto 0 0; width: 2px; visibility: hidden; background: #f7d8ac; box-shadow: 0 0 .75rem #efd5af; pointer-events: none; }
-[data-stage="scan"] .intro-scan-line { visibility: visible; animation: scan-photo .62s var(--motion) both; }
-@keyframes scan-photo {
-  from { left: var(--scan-start, 0px); }
-  to { left: var(--scan-end, calc(100% - 2px)); }
+[data-stage="flight"] .intro-scene { background: transparent; pointer-events: none; }
+[data-stage="ready"] .intro-scene { visibility: hidden; }
+.ascii-segment { position: absolute; opacity: 0; }
+.ascii-bounds {
+  position: absolute; inset: 0; opacity: 0;
+  outline: 1px solid currentColor; color: var(--muted);
 }
+[data-layer="forest"] .ascii-bounds { color: var(--acid); }
+[data-layer="guardrail"] .ascii-bounds { color: var(--ink); }
+[data-layer="person"] .ascii-bounds { color: var(--terminal-accent); }
+.ascii-bounds span {
+  position: absolute; left: 0; bottom: calc(100% + 1px);
+  background: currentColor; padding: .18rem .34rem;
+  font: 700 clamp(.56rem, 1.08vw, .75rem)/1.2 var(--mono); white-space: nowrap;
+}
+.ascii-bounds span::before { content: attr(data-label); color: var(--paper); }
 
 .intro-terminal {
   position: absolute;
@@ -81,7 +77,6 @@ html { scrollbar-gutter: stable; }
 }
 .intro-terminal::before { content: ""; position: absolute; z-index: 3; inset: -1px auto -1px -1px; width: 2px; background: var(--terminal-accent); pointer-events: none; }
 .intro-terminal.is-present { visibility: visible; }
-.intro-terminal.is-hit { clip-path: polygon(0 0, 100% 0, 100% 19%, 4% 19%, 4% 20%, 100% 20%, 100% 69%, 2% 69%, 2% 70%, 100% 70%, 100% 100%, 0 100%); transform: translateX(3px); }
 [data-expanded="true"] .intro-terminal { left: 0; }
 .intro-chrome, .intro-footer { display: flex; align-items: center; justify-content: space-between; gap: .45rem; padding: .55rem .85rem; min-height: 2.85rem; font: 700 .8rem/1.2 var(--mono); background: #17191f; }
 .intro-chrome { border-bottom: 1px solid var(--terminal-line); }
@@ -120,14 +115,14 @@ html { scrollbar-gutter: stable; }
 [data-stage="ready"] .terminal-art-slot > * { visibility: visible; }
 .terminal-art-slot .is-selection-layer { position: relative; z-index: 1; color: transparent; }
 .terminal-fallback-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-.portal-flight { position: absolute; inset: 0; z-index: 2; visibility: hidden; pointer-events: none; }
-[data-stage="flight"] .portal-flight { visibility: visible; }
-.flight-photo, .flight-ascii { position: absolute; inset: 0; overflow: hidden; }
-.flight-photo { overflow: visible; clip-path: inset(-100dvh calc(100% - var(--gate-edge, 100%)) -100dvh -100vw); }
-.flight-ascii { clip-path: inset(0 0 0 var(--gate-edge, 100%)); }
-.flight-sprite { position: absolute; inset: 0 auto auto 0; aspect-ratio: 72 / 98; overflow: hidden; transform-origin: top left; }
-.flight-photo img { position: absolute; width: 333.333%; max-width: none; height: auto; left: -123%; top: -19.5%; }
-.flight-ascii :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.terminal-portrait {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; pointer-events: none;
+}
+.terminal-art-slot .is-person-code {
+  position: absolute; inset: 0; display: grid; place-content: center;
+  font-size: calc(100cqw / 69); line-height: 1.37;
+}
 .terminal-bio { position: absolute; inset: .9rem 46% .9rem clamp(.8rem, 4vw, 3rem); overflow: auto; scrollbar-color: #825d47 transparent; }
 .terminal-user { padding-bottom: .55rem; border-bottom: 1px solid var(--terminal-line); margin-bottom: .48rem; font: 700 clamp(1rem, 2vw, 1.6rem)/1.25 var(--mono); }
 .terminal-fields { display: grid; gap: .27rem; }
@@ -257,28 +252,6 @@ html { scrollbar-gutter: stable; }
 .portrait-note:has([data-note-text]:empty) { visibility: hidden; }
 
 
-.portal-flight.is-crossing::after {
-  content: "";
-  position: absolute;
-  top: .4rem;
-  bottom: .45rem;
-  left: var(--gate-edge);
-  width: 2px;
-  background: #ffe4ba;
-  box-shadow: 0 0 9px 1px #e9b483;
-}
-[data-stage="ready"] .intro-terminal::before {
-  background: #ffe4ba;
-  box-shadow: 0 0 9px 1px #e9b483;
-}
-[data-stage="cut"] .intro-original {
-  animation: clear-scene .16s var(--motion) both;
-}
-@keyframes clear-scene {
-  from { opacity: 1; transform: translateX(2px); }
-  to { opacity: .14; transform: translateX(-6px); }
-}
-
 .hero-rebus {
   display: inline-flex;
   align-items: center;
@@ -358,7 +331,6 @@ html { scrollbar-gutter: stable; }
   background: transparent;
   box-shadow: 0 0 6px #e9b483, inset 0 0 6px #e9b48366;
 }
-.portal-flight.is-crossing::after { width: 2px; }
 .terminal-art-slot .portal-code.is-selection-layer { background: transparent; }
 .hero-micro {
   display: grid;
@@ -412,21 +384,15 @@ html { scrollbar-gutter: stable; }
   }
   .home-page .masthead { padding-top: env(safe-area-inset-top); }
   .opening-stage { --portal-left: 0px; --stage-height: clamp(12rem, 54vw, 26rem); }
-  .opening-stage:not([data-stage="ready"]) { container-type: normal; }
-  .opening-stage[data-stage="ready"]:not([data-expanded="true"]),
-  .opening-stage[data-stage="ready"][data-expanded="true"] {
+  .opening-stage:not([data-stage="flight"], [data-stage="ready"]) { container-type: normal; }
+  .opening-stage:is([data-stage="flight"], [data-stage="ready"]):not([data-expanded="true"]),
+  .opening-stage:is([data-stage="flight"], [data-stage="ready"])[data-expanded="true"] {
     height: auto; display: flex; flex-direction: column; gap: 1.3rem; padding: .5rem .35rem;
   }
-  .portal-flight { display: none; }
-  [data-stage="ready"] .intro-terminal {
-    position: relative; inset: auto; order: -1; width: 100%; height: auto;
-    margin: 0; animation: compact-portal-in .44s cubic-bezier(.22,.61,.36,1) both;
+  :is([data-stage="flight"], [data-stage="ready"]) .intro-terminal {
+    position: relative; inset: auto; order: -1; width: 100%; height: auto; margin: 0;
   }
-  @keyframes compact-portal-in {
-    from { opacity: 0; transform: translateY(9px) scale(.98); }
-    to { opacity: 1; transform: none; }
-  }
-  [data-stage="ready"] .opening-copy {
+  :is([data-stage="flight"], [data-stage="ready"]) .opening-copy {
     position: relative; inset: auto; width: 100%; gap: .8rem; min-width: 0;
   }
   [data-stage="ready"][data-expanded="true"] .opening-copy:not(.is-visible) { display: none; }
@@ -459,5 +425,4 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) {
   .micro-star, .rebus-spark::before, [data-liquid="true"] .opening-copy > p { animation: none; }
   [data-liquid="true"] .opening-copy > p { background: none; color: var(--ink); }
-  [data-stage="ready"] .intro-terminal { animation: none; }
 }
