@@ -72,7 +72,7 @@ const layerLayout = [
   { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.607, .45, .193, .41], narrow: [.60, .395, .42, .145] },
   { key: "person", label: "PERSON", depth: 205, wide: [.817, .35, .193, .52], narrow: [.77, .20, .35, .19] },
 ];
-const layerTilt = "rotateZ(-17deg) rotateY(36deg) rotateX(34deg)";
+const layerTilt = "rotateY(28deg)";
 const glyphTiming = [
   [0, 770], [120, 620], [180, 1030], [25, 830],
   [165, 790], [260, 625], [95, 925], [310, 750],
@@ -224,42 +224,46 @@ function placeLayers(segments, viewport, width) {
   const narrow = viewport.width / viewport.height < 1.15;
   const perspective = parseFloat(getComputedStyle(scene).perspective);
 
-  for (const segment of segments) {
-    const { wrapper, bounds, depth } = segment;
-    const label = bounds.firstElementChild;
+  // One world-space scale for the entire scene. Depth still projects naturally.
+  const layout = segments.map((segment) => {
     const [centerX, centerY, maxWidth, maxHeight] = narrow ? segment.narrow : segment.wide;
-    const targetX = viewport.left + centerX * viewport.width;
-    const targetY = viewport.top + centerY * viewport.height;
-    const height = width / 2;
+    const { wrapper, depth } = segment;
     const boxWidth = parseFloat(wrapper.style.width) * width / 100;
-    const boxHeight = parseFloat(wrapper.style.height) * height / 100;
-    const originX = width / 2 - parseFloat(wrapper.style.left) * width / 100;
-    const originY = height / 2 - parseFloat(wrapper.style.top) * height / 100;
-    // All four layers initially rotate about the center of the uncut image.
-    wrapper.style.transformOrigin = `${originX}px ${originY}px`;
-    segment.anchor = { x: originX - boxWidth / 2, y: originY - boxHeight / 2 };
-
+    const boxHeight = parseFloat(wrapper.style.height) * (width / 2) / 100;
     const z = depth * Math.min(1, width / 720);
     const projection = perspective / (perspective - z);
+    return {
+      segment, centerX, centerY, boxWidth, boxHeight, z, projection,
+      fit: Math.min(maxWidth * viewport.width / boxWidth, maxHeight * viewport.height / boxHeight) / projection,
+    };
+  });
+  const scale = Math.min(...layout.map(({ fit }) => fit));
+
+  for (const { segment, centerX, centerY, boxWidth, boxHeight, z, projection } of layout) {
+    const { wrapper, bounds } = segment;
+    const label = bounds.firstElementChild;
+    const targetX = viewport.left + centerX * viewport.width;
+    const targetY = viewport.top + centerY * viewport.height;
+    const originX = width / 2 - parseFloat(wrapper.style.left) * width / 100;
+    const originY = width / 4 - parseFloat(wrapper.style.top) * width / 200;
+    wrapper.style.transformOrigin = `${originX}px ${originY}px`;
+    segment.anchor = { x: originX - boxWidth / 2, y: originY - boxHeight / 2 };
     let x = (targetX - viewCenterX) / projection;
     let y = (targetY - viewCenterY) / projection;
-    let scale = Math.min(maxWidth * viewport.width / boxWidth, maxHeight * viewport.height / boxHeight) / projection;
 
-    // Fit the tilted glyph box and its label together inside its allotted space.
-    for (let pass = 0; pass < 3; pass++) {
+    // Center the projected glyph box together with its label.
+    label.style.scale = String(1 / (projection * scale));
+    for (let pass = 0; pass < 2; pass++) {
       wrapper.style.transform = layerPose(x, y, z, scale, layerTilt, segment.anchor);
-      label.style.scale = String(1 / (projection * scale));
       const glyphRect = bounds.getBoundingClientRect();
       const labelRect = label.getBoundingClientRect();
       const left = Math.min(glyphRect.left, labelRect.left);
       const right = Math.max(glyphRect.right, labelRect.right);
       const top = Math.min(glyphRect.top, labelRect.top);
       const bottom = Math.max(glyphRect.bottom, labelRect.bottom);
-      scale *= Math.min(maxWidth * viewport.width / (right - left), maxHeight * viewport.height / (bottom - top));
       x += (targetX - (left + right) / 2) / projection;
       y += (targetY - (top + bottom) / 2) / projection;
     }
-    label.style.scale = String(1 / (projection * scale));
     wrapper.style.removeProperty("transform");
     segment.pose = layerPose(x, y, z, scale, layerTilt, segment.anchor);
   }
@@ -430,20 +434,29 @@ async function separateLayers({ full, segments, person, transfer }) {
   );
   const liftedPose = layerPose(viewport.width * .145, -viewport.height * .13, 0, .86, layerTilt);
   opening.dataset.stage = "tilt";
-  const rotation = sceneMotion(full, [{ transform: startPose }, { transform: liftedPose }], 1160);
-  await wait(435);
+  await sceneMotion(full, [{ transform: startPose }, { transform: liftedPose }], 790);
   if (reducedMotion.matches) return;
-  const splitPose = getComputedStyle(full).transform;
   opening.dataset.stage = "layers";
-  const splitting = segments.map(({ wrapper, bounds, pose }) => Promise.all([
-    sceneMotion(wrapper, [
-      { opacity: 0, transform: splitPose },
-      { opacity: 1, offset: .34 },
-      { opacity: 1, transform: pose },
-    ], 1120),
-    sceneMotion(bounds, [{ opacity: 0 }, { opacity: 1 }], 380, { delay: 390 }),
-  ]));
-  await Promise.all([rotation, ...splitting, sceneMotion(full, [{ opacity: 1 }, { opacity: 0 }], 370)]);
+  for (const { wrapper } of segments) wrapper.style.transform = liftedPose;
+  const showLayers = Promise.all([
+    sceneMotion(full, [{ opacity: 1 }, { opacity: 0 }], 220),
+    ...segments.map(({ wrapper }) => sceneMotion(wrapper, [{ opacity: 0 }, { opacity: 1 }], 220)),
+  ]);
+
+  const peel = ({ wrapper, bounds, pose }) => Promise.all([
+    sceneMotion(wrapper, [{ transform: liftedPose }, { transform: pose }], 470),
+    sceneMotion(bounds, [{ opacity: 0 }, { opacity: 1 }], 240, { delay: 150 }),
+  ]);
+  const [sky, forest, guardrail] = segments;
+  try {
+    await Promise.all([showLayers, peel(sky)]);
+    if (reducedMotion.matches) return;
+    await peel(forest);
+    if (reducedMotion.matches) return;
+    await Promise.all([peel(guardrail), peel(person)]);
+  } finally {
+    for (const { wrapper } of segments) wrapper.style.removeProperty("transform");
+  }
   await wait(630);
   if (reducedMotion.matches) return;
   opening.dataset.stage = "glitch";
