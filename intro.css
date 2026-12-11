@@ -200,52 +200,6 @@ html { scrollbar-gutter: stable; }
 .terminal-bio { inset: 1.05rem calc(100cqw - var(--portal-left) + 1rem) .8rem 1.15rem; }
 .terminal-image-area { position: absolute; inset: 0; }
 
-.terminal-micrographics {
-  position: absolute;
-  inset: .85rem clamp(.35rem, 1cqw, .8rem) .85rem auto;
-  width: clamp(1.05rem, 3.2cqw, 3rem);
-  display: grid;
-  justify-items: center;
-  align-content: space-between;
-  align-items: center;
-  padding: .3rem 0 .3rem .28rem;
-  border-inline-start: 1px solid var(--terminal-line);
-  color: #78889e;
-  pointer-events: none;
-}
-.terminal-micrographics > span { width: min(100%, 1.65rem); aspect-ratio: 1; }
-.terminal-micrographics :is(.micro-target, .micro-wheel) { height: auto; }
-.terminal-micrographics :is(.micro-target, .terminal-micro-steps, .terminal-micro-scale) {
-  color: var(--terminal-accent);
-  opacity: .78;
-}
-.terminal-micro-bars { height: .85rem; }
-.terminal-micro-dots {
-  background: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 0 / 5px 5px;
-  mask-image: linear-gradient(135deg, #000 40%, transparent);
-}
-.terminal-micro-orbit {
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, transparent 42%, currentColor 45% 48%, transparent 52%) center / 100% 55% no-repeat,
-    radial-gradient(ellipse, transparent 42%, currentColor 45% 48%, transparent 52%) center / 55% 100% no-repeat;
-  rotate: -25deg;
-}
-.terminal-micro-steps {
-  background: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 5px);
-  clip-path: polygon(0 75%, 25% 75%, 25% 50%, 50% 50%, 50% 25%, 75% 25%, 75% 0, 100% 0, 100% 100%, 0 100%);
-}
-.terminal-micro-dither {
-  background: conic-gradient(currentColor 25%, transparent 0 50%, currentColor 0 75%, transparent 0) 0 0 / 5px 5px;
-  mask-image: radial-gradient(circle, #000 30%, transparent 72%);
-}
-.terminal-micro-scale {
-  background: linear-gradient(currentColor, currentColor) left center / 1px 100% no-repeat,
-    repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 6px) left center / 45% 100% no-repeat,
-    repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 12px);
-}
-
-
 .terminal-bio .terminal-field { min-height: 1.04em; }
 .intro-footer a { text-decoration: underline; text-underline-offset: .2em; }
 .intro-footer .header-control { color: inherit; }
@@ -395,7 +349,6 @@ html { scrollbar-gutter: stable; }
     left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%);
   }
   .terminal-image-area { position: relative; min-height: clamp(20rem, 85vw, 31rem); }
-  .terminal-micrographics { bottom: auto; height: calc(clamp(20rem, 85vw, 31rem) - 1.7rem); width: clamp(1.3rem, 5cqw, 2rem); }
   [data-expanded="true"] .terminal-bio { position: static; margin: 0 .7rem .75rem; overflow: visible; }
   .terminal-field { overflow-wrap: anywhere; }
   .terminal-field dt { min-width: 0; overflow-wrap: anywhere; }
