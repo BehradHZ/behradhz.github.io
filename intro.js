@@ -469,7 +469,7 @@ async function revealCopy() {
   await typeOpeningLine(...copyLines[0], 350);
   await typeOpeningLine(...copyLines[1], 380);
   opening.dataset.copyDone = "true";
-  await typeOpeningLine(...copyLines[2], 1100);
+  await typeOpeningLine(...copyLines[2], 3300);
   opening.dataset.liquid = "true";
   layoutMarquee();
 }
