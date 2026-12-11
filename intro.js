@@ -23,6 +23,15 @@ const rebusPieces = new Map(copyLines.map(([line]) => {
     if (child instanceof HTMLElement && child.classList.contains("hero-rebus")) {
       pieces.push({ start, end: offset, text: document.createTextNode(""), asset: child });
       start = offset;
+    } else if (child instanceof HTMLElement && child.classList.contains("rebus-phrase")) {
+      pieces.push({ start, end: offset, text: document.createTextNode("") });
+      const asset = child.querySelector(".hero-rebus");
+      const text = document.createTextNode("");
+      start = offset;
+      offset += child.textContent.length;
+      child.replaceChildren(text, asset);
+      pieces.push({ start, end: offset, text, asset, wrapper: child });
+      start = offset;
     } else {
       offset += child.textContent.length;
     }
@@ -42,6 +51,7 @@ const commandStatus = consolePanel.querySelector(".terminal-status");
 const commands = ["cd work", "cd about", "cd moredetails"];
 let idleSince = performance.now();
 let errorTimer;
+let pendingCommandFocus = false;
 let running = false;
 let nextAction;
 let finishMotion = false;
@@ -417,7 +427,7 @@ const fragments = "⟐+%#/-=01*";
 function renderRebus(line, value, count, tail) {
   const pieces = rebusPieces.get(line);
   if (line.firstChild !== pieces[0].text) {
-    line.replaceChildren(...pieces.flatMap(({ text, asset }) => asset ? [text, asset] : [text]));
+    line.replaceChildren(...pieces.flatMap(({ text, asset, wrapper }) => wrapper ? [wrapper] : asset ? [text, asset] : [text]));
   }
   for (const { start, end, text, asset } of pieces) {
     text.data = value.slice(start, Math.max(start, Math.min(end, count)));
@@ -466,6 +476,8 @@ async function revealCopy() {
 function displayFinal() {
   opening.dataset.stage = "ready";
   terminal.classList.add("is-present");
+  if (pendingCommandFocus && document.activeElement === document.body) commandInput.focus({ preventScroll: true });
+  pendingCommandFocus = false;
 }
 
 async function introduction() {
@@ -618,6 +630,34 @@ function clearCommandStatus() {
   commandStatus.hidden = true;
 }
 
+// Capture the first character even while the scan overlay still covers the terminal.
+// Once the input becomes visible, subsequent keystrokes use normal text editing.
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target !== document.body && event.target !== document.documentElement) return;
+  if (event.key === "Enter" && commandInput.value) {
+    event.preventDefault();
+    commandForm.requestSubmit();
+    return;
+  }
+  const backspace = event.key === "Backspace";
+  if (event.key.length !== 1 && !backspace) return;
+  if (window.getSelection()?.toString()) return;
+  event.preventDefault();
+  const end = commandInput.value.length;
+  if (terminal.classList.contains("is-present")) {
+    commandInput.focus({ preventScroll: true });
+  } else {
+    pendingCommandFocus = true;
+  }
+  if (backspace) {
+    commandInput.setRangeText("", Math.max(0, end - 1), end, "end");
+  } else if (end < commandInput.maxLength) {
+    commandInput.setRangeText(event.key, end, end, "end");
+  }
+  commandInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
 commandInput.addEventListener("input", () => {
   idleSince = performance.now();
   clearCommandStatus();
@@ -682,7 +722,79 @@ async function run(action) {
   }
 }
 
+function setupPointerGrid() {
+  const grid = document.querySelector(".pointer-grid");
+  const context = grid.getContext("2d");
+  if (!context) return;
+  const cellSize = parseFloat(getComputedStyle(grid).getPropertyValue("--grid-cell"));
+  const cells = new Map();
+  const lifetime = 720;
+  let frame = 0;
+  let width, height;
+  let lastCell = "";
+
+  function paint(time) {
+    frame = 0;
+    context.clearRect(0, 0, width, height);
+    for (const [key, cell] of cells) {
+      const remaining = reducedMotion.matches ? 1 : 1 - (time - cell.time) / lifetime;
+      if (remaining <= 0) {
+        cells.delete(key);
+        continue;
+      }
+      context.globalAlpha = cell.opacity * Math.min(1, remaining);
+      context.fillStyle = cell.color;
+      context.fillRect(cell.column * cellSize + 1, cell.row * cellSize + 1, cellSize - 1, cellSize - 1);
+    }
+    context.globalAlpha = 1;
+    if (cells.size && !reducedMotion.matches) frame = requestAnimationFrame(paint);
+  }
+
+  function resize() {
+    width = grid.clientWidth;
+    height = grid.clientHeight;
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    grid.width = Math.round(width * scale);
+    grid.height = Math.round(height * scale);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    cells.clear();
+    lastCell = "";
+  }
+
+  function colorCell(column, row, time, opacity, color) {
+    cells.set(column + ":" + row, { column, row, time, opacity, color });
+  }
+
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    const column = Math.floor(event.clientX / cellSize);
+    const row = Math.floor(event.clientY / cellSize);
+    const key = column + ":" + row;
+    if (key === lastCell) return;
+    lastCell = key;
+    const time = performance.now();
+    if (reducedMotion.matches) cells.clear();
+    colorCell(column, row, time, .48, "#e5af7e");
+    if (!reducedMotion.matches) {
+      const offset = (column + row) % 2 ? 1 : -1;
+      colorCell(column + offset, row, time, .16, "#ab8cd2");
+      colorCell(column, row - offset, time, .11, "#e5af7e");
+    }
+    if (!frame) frame = requestAnimationFrame(paint);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => {
+    lastCell = "";
+    if (reducedMotion.matches) {
+      cells.clear();
+      context.clearRect(0, 0, width, height);
+    }
+  });
+  window.addEventListener("resize", resize);
+  resize();
+}
+
 statsButton.hidden = false;
 statsButton.addEventListener("click", () => void run(toggleDetails));
 setInterval(updateSuggestion, 90);
+setupPointerGrid();
 void run(playIntroduction);
