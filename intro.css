@@ -15,8 +15,23 @@ html { scrollbar-gutter: stable; }
   position: relative;
   transition: height .58s var(--motion);
 }
-.intro-scene { position: absolute; inset: 0 0 auto; height: var(--stage-height); display: grid; place-items: center; }
-.scene-plane { position: relative; width: min(100%, calc(var(--stage-height) * 2)); aspect-ratio: 2; overflow: hidden; }
+.opening-stage:not([data-stage="ready"]) { z-index: 11; overflow: visible; }
+.intro-scene {
+  position: fixed; inset: 0 0 auto; height: 100dvh;
+  display: block; overflow: hidden; background: var(--paper);
+}
+.scene-plane {
+  /* Frame the subject and keep the photo, mask and detections on the same plane. */
+  --subject-focus: .54;
+  --scene-crop: max(0px, calc(200dvh - 100vw));
+  --scan-start: calc(var(--scene-crop) * var(--subject-focus));
+  --scan-end: calc(var(--scan-start) + 100vw - 2px);
+  position: absolute;
+  width: max(100%, 200dvh); aspect-ratio: 2; overflow: hidden;
+  top: 50%; left: calc(var(--subject-focus) * 100%);
+  transform: translate(calc(var(--subject-focus) * -100%), -50%);
+}
+.is-subject span { left: 35%; }
 .intro-original, .intro-aligned { position: absolute; inset: 0; width: 100%; height: auto; }
 .intro-aligned { visibility: hidden; }
 :is([data-stage="cut"], [data-stage="cut-tail"], [data-stage="isolated"]) .intro-aligned { visibility: visible; }
@@ -108,7 +123,7 @@ html { scrollbar-gutter: stable; }
 .portal-flight { position: absolute; inset: 0; z-index: 2; visibility: hidden; pointer-events: none; }
 [data-stage="flight"] .portal-flight { visibility: visible; }
 .flight-photo, .flight-ascii { position: absolute; inset: 0; overflow: hidden; }
-.flight-photo { clip-path: inset(0 calc(100% - var(--gate-edge, 100%)) 0 0); }
+.flight-photo { overflow: visible; clip-path: inset(-100dvh calc(100% - var(--gate-edge, 100%)) -100dvh -100vw); }
 .flight-ascii { clip-path: inset(0 0 0 var(--gate-edge, 100%)); }
 .flight-sprite { position: absolute; inset: 0 auto auto 0; aspect-ratio: 72 / 98; overflow: hidden; transform-origin: top left; }
 .flight-photo img { position: absolute; width: 333.333%; max-width: none; height: auto; left: -123%; top: -19.5%; }
@@ -163,7 +178,6 @@ html { scrollbar-gutter: stable; }
   .opening-stage, .opening-stage *, .opening-stage *::before { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
 
-[data-opening="playing"] .masthead { visibility: hidden; }
 [data-opening="playing"] :is(.opening-links, .work, .rebus, .archive-footer, .skip, [data-replay]) { display: none; }
 
 .opening-stage { --portal-left: 55cqw; --stage-height: clamp(35rem, 46vw, 39rem); }
@@ -201,7 +215,7 @@ html { scrollbar-gutter: stable; }
 }
 
 /* The opening lifts the page into view after the portrait settles. */
-[data-opening="done"] :is(.masthead, .opening-links, .work, .rebus, .archive-footer) {
+[data-opening="done"] :is(.opening-links, .work, .rebus, .archive-footer) {
   animation: continue-page .72s cubic-bezier(.22, .61, .36, 1) both;
 }
 [data-opening="done"] .work { animation-delay: .06s; }
@@ -209,9 +223,6 @@ html { scrollbar-gutter: stable; }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* Keep the sticky masthead in its own coordinate system. */
-[data-opening="done"] .masthead { animation-name: continue-masthead; }
-@keyframes continue-masthead { from { opacity: 0; } to { opacity: 1; } }
 
 [data-stage="ready"] .terminal-art-slot .portrait-notes.is-cleared { visibility: hidden; }
 .terminal-art-slot .portrait-notes { inset: 0; color: #fff; }
@@ -245,10 +256,6 @@ html { scrollbar-gutter: stable; }
 .portrait-note:is(.note-education, .note-university) { max-width: 9.25rem; white-space: normal; }
 .portrait-note:has([data-note-text]:empty) { visibility: hidden; }
 
-[data-theme="light"] .terminal-art-slot,
-[data-theme="light"] .terminal-art-slot .portal-code { background: transparent; }
-[data-theme="light"] .terminal-art-slot .is-selection-layer { color: #2b2e38; }
-[data-theme="light"] .terminal-fallback-art { display: none; }
 
 .portal-flight.is-crossing::after {
   content: "";
@@ -319,7 +326,6 @@ html { scrollbar-gutter: stable; }
   animation: liquid-letters 7s ease-in-out infinite alternate;
 }
 [data-liquid="true"] #hero-title .pattern-word [data-headline] { animation-delay: -3.1s; }
-[data-theme="light"] [data-liquid="true"] #hero-title [data-headline] { --lava-b: #b24c2f; --lava-c: #7153a1; }
 @keyframes liquid-letters {
   0% { background-position: 110% 0, 0 100%, 0 0; -webkit-text-stroke-width: 0; }
   46% { background-position: 20% 27%, 72% 15%, 0 0; -webkit-text-stroke-width: .013em; }
@@ -333,7 +339,7 @@ html { scrollbar-gutter: stable; }
   .portrait-note.note-identity { font-size: .55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-opening="done"] :is(.masthead, .opening-links, .work, .rebus, .archive-footer),
+  [data-opening="done"] :is(.opening-links, .work, .rebus, .archive-footer),
   [data-liquid="true"] #hero-title [data-headline],
   .hero-rebus,
   .rebus-spark::before { animation: none; }
@@ -406,27 +412,11 @@ html { scrollbar-gutter: stable; }
   }
   .home-page .masthead { padding-top: env(safe-area-inset-top); }
   .opening-stage { --portal-left: 0px; --stage-height: clamp(12rem, 54vw, 26rem); }
-  .opening-stage:not([data-stage="ready"]) { z-index: 11; overflow: visible; container-type: normal; }
+  .opening-stage:not([data-stage="ready"]) { container-type: normal; }
   .opening-stage[data-stage="ready"]:not([data-expanded="true"]),
   .opening-stage[data-stage="ready"][data-expanded="true"] {
     height: auto; display: flex; flex-direction: column; gap: 1.3rem; padding: .5rem .35rem;
   }
-  .intro-scene {
-    position: fixed; inset: 0 0 auto; height: 100dvh;
-    display: block; overflow: hidden; background: var(--paper);
-  }
-  .scene-plane {
-    /* Frame the subject and keep the photo, mask and detections on the same plane. */
-    --subject-focus: .54;
-    --scene-crop: max(0px, calc(200dvh - 100vw));
-    --scan-start: calc(var(--scene-crop) * var(--subject-focus));
-    --scan-end: calc(var(--scan-start) + 100vw - 2px);
-    position: absolute;
-    width: max(100%, 200dvh);
-    top: 50%; left: calc(var(--subject-focus) * 100%);
-    transform: translate(calc(var(--subject-focus) * -100%), -50%);
-  }
-  .is-subject span { left: 35%; }
   .portal-flight { display: none; }
   [data-stage="ready"] .intro-terminal {
     position: relative; inset: auto; order: -1; width: 100%; height: auto;

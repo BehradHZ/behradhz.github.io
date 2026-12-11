@@ -458,7 +458,7 @@ replayButton.addEventListener("click", async () => {
   if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
   window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
   await animate(240, (progress) => { opening.style.opacity = String(1 - progress); });
-  if (compactLayout.matches) window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: 0, behavior: "instant" });
   await playIntroduction(true);
 });
 playIntroduction();

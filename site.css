@@ -45,7 +45,26 @@ h1, h2, h3, p, figure { margin: 0; }
 .skip { position: fixed; top: .75rem; left: .75rem; z-index: 10; padding: 1rem; color: var(--paper); background: var(--acid); transform: translateY(-160%); }
 .skip:focus { transform: none; }
 .shell { width: min(100% - 7rem, 84rem); margin-inline: auto; }
-.masthead { position: sticky; top: 0; z-index: 6; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.masthead {
+  position: sticky; top: 0; z-index: 6; isolation: isolate;
+  translate: 0 .75rem;
+  transition: translate .24s cubic-bezier(.22, .61, .36, 1);
+}
+.masthead::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 1rem;
+  margin-inline: clamp(.45rem, 3vw, 2rem);
+  transition: margin-inline .22s ease .09s, border-radius .22s ease .09s;
+}
+.masthead[data-docked] { translate: 0; transition-delay: .08s; }
+.masthead[data-docked]::before { margin-inline: 0; border-radius: 0; transition-delay: 0s; }
+[data-opening="playing"] .masthead,
+.home-page:has(.opening-stage:not([data-stage="ready"])) .masthead {
+  visibility: hidden; translate: 0 -115%; transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .masthead, .masthead::before { transition: none; }
+}
 .masthead-inner, .footer-inner { min-height: 4.65rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .wordmark { display: inline-flex; gap: .7rem; align-items: center; font-weight: 900; font-size: .88rem; line-height: .96; letter-spacing: -.025em; }
 .mark { position: relative; display: inline-block; flex: 0 0 1.8rem; height: 1.8rem; width: 1.8rem; }

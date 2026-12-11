@@ -220,39 +220,6 @@
   .masthead .wordmark > span:last-child { display: none; }
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --paper: #f7f3eb;
-  --ink: #20232b;
-  --muted: #545966;
-  --rule: #a7a096;
-  --accent: #874820;
-  --acid: #874820;
-  --lavender: #ede3f2;
-  --night: #eee8df;
-  --ice: #2b2e38;
-}
-[data-theme="light"] .home-page .project { background: #fffcf6; }
-[data-theme="light"] .theme-syntax .project-visual { background: #101218; }
-[data-theme="light"] .theme-audio .project-visual { background: #e6deee; }
-[data-theme="light"] .theme-search .project-visual { background: #f1e4dc; }
-[data-theme="light"] .theme-data .project-visual { background: #dcebe1; }
-[data-theme="light"] .theme-interface .project-visual { background: #f7e0d9; }
-[data-theme="light"] .theme-math .project-visual { background: #e0e8f4; }
-[data-theme="light"] .theme-plan .project-visual { background: #e5e9d8; }
-[data-theme="light"] .theme-weather .project-visual { background: #f6e5d1; }
-[data-theme="light"] .schema-art span { color: #f4fbf7; }
-[data-theme="light"] .bio-education { background: #e4ebf6; }
-[data-theme="light"] .bio-building { background: #f4e8d9; }
-[data-theme="light"] .bio-community { background: #fae3dc; }
-[data-theme="light"] .bio-stack { background: #f1e5d6; }
-[data-theme="light"] .vision-label { color: #151821; }
-[data-theme="light"] .opening-stage { --terminal-bg: #f4eee4; --terminal-muted: #605447; --terminal-line: #b7a795; --terminal-accent: #874820; }
-[data-theme="light"] .intro-terminal { color: #24232b; }
-[data-theme="light"] :is(.intro-chrome, .intro-footer) { background: #ece1d2; }
-[data-theme="light"] .full-stat { background: #faeee2; }
-[data-theme="light"] .full-stat:is(:hover, [aria-expanded="true"]) { color: #fff; background: #874820; }
-[data-theme="light"] .terminal-field dt { color: #344f78; }
 
 
 /* The archive uses foreground tokens, not the page background token. */
@@ -266,7 +233,6 @@
   .masthead-inner { flex-wrap: wrap; gap: .5rem; padding-block: .5rem; }
   .masthead nav { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; column-gap: .85rem; row-gap: .45rem; }
   .masthead nav a, .masthead nav button { min-height: 2.5rem; display: inline-flex; align-items: center; }
-  .masthead nav button[hidden] { display: none; }
   .about-hero { gap: 1.25rem; }
   .cubist-art { width: 100%; }
 }

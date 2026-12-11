@@ -7,12 +7,12 @@
   <meta name="theme-color" content="#0f1014">
   <link rel="icon" href="assets/mark.png">
   <script>document.documentElement.dataset.opening = "playing";</script>
-  <script src="theme.js"></script>
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="editorial.css">
   <link rel="stylesheet" href="intro.css">
   <script src="chronos.js" defer></script>
   <script src="site.js" defer></script>
+  <script src="masthead.js" defer></script>
   <script src="vision.js" defer></script>
   <script src="intro.js" defer></script>
   <title>Pattern Index — Behrad Hozouri</title>
@@ -29,7 +29,6 @@
         <a href="about/">About</a>
         <a href="https://github.com/BehradHZ">GitHub</a>
         <button type="button" class="vision-toggle" data-vision-toggle aria-pressed="false" aria-label="Computer vision overlay" hidden><span class="vision-toggle-icon" aria-hidden="true"></span><span>Vision <span data-vision-state>off</span></span></button>
-        <button type="button" class="header-control" data-theme-toggle aria-label="Light mode" aria-pressed="false" hidden>Light</button>
       </nav>
     </div>
   </header>
@@ -40,7 +39,7 @@
         <div class="intro-scene">
           <div class="scene-plane">
             <img class="intro-original" src="assets/intro-scene.webp" width="1774" height="887" fetchpriority="high" alt="Behrad Hozouri on an autumn roadside, with trees and a metal guardrail">
-            <img class="intro-aligned" src="assets/intro-mask.webp" width="1774" height="887" alt="" aria-hidden="true">
+            <img class="intro-aligned" src="assets/intro-mask.webp?v=2" width="1774" height="887" alt="" aria-hidden="true">
             <div class="intro-detections" aria-hidden="true">
               <span class="scene-target is-subject" data-detect="person"><span>PERSON</span></span>
               <span class="scene-target is-tree" data-detect="trees"><span>TREES</span></span>
@@ -116,7 +115,7 @@
         </figure>
 
         <div class="portal-flight" aria-hidden="true">
-          <div class="flight-photo"><div class="flight-sprite"><img src="assets/intro-mask.webp" width="1774" height="887" alt=""></div></div>
+          <div class="flight-photo"><div class="flight-sprite"><img src="assets/intro-mask.webp?v=2" width="1774" height="887" alt=""></div></div>
           <div class="flight-ascii"><div class="flight-sprite"><img src="assets/intro-color-120.webp" width="1552" height="2048" alt=""></div></div>
         </div>
       </div>
