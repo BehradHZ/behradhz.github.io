@@ -68,7 +68,7 @@ const sceneTiming = "cubic-bezier(.36, 0, .2, 1)";
 const sceneAnimations = [];
 const layerLayout = [
   { key: "sky", label: "SKY", depth: -230, wide: [.821, .35, .218, .48], narrow: [.736, .34, .43, .23] },
-  { key: "forest", label: "TREES", depth: -85, wide: [.601, .45, .211, .50], narrow: [.264, .37, .43, .23] },
+  { key: "forest", label: "TREES", depth: -85, wide: [.601, .45, .211, .50], narrow: [.264, .35, .43, .23] },
   { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.389, .55, .201, .42], narrow: [.736, .58, .43, .23] },
   { key: "person", label: "PERSON", depth: 205, wide: [.180, .62, .202, .54], narrow: [.264, .60, .40, .28] },
 ];
