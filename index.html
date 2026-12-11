@@ -37,6 +37,10 @@
     <section class="opening" aria-labelledby="hero-title">
       <div class="opening-stage" data-intro data-stage="photo" data-expanded="false">
         <div class="intro-scene">
+          <div class="scene-controls">
+            <button type="button" class="full-stat" data-early-details>Details</button>
+            <button type="button" class="full-stat" data-early-replay>Replay</button>
+          </div>
           <div class="scene-plane">
             <img class="intro-original" src="assets/intro-scene.webp" width="1774" height="887" fetchpriority="high" alt="Behrad Hozouri on an autumn roadside, with trees and a metal guardrail">
             <canvas class="scan-ascii" aria-hidden="true"></canvas>
@@ -68,9 +72,11 @@
             </div>
           </header>
           <div class="terminal-body">
-            <div class="terminal-art-slot">
-              <pre class="portal-code portrait-text" tabindex="0" aria-label="Selectable color ASCII portrait" aria-describedby="terminal-copy-help" data-vision="ASCII portrait" data-kind="Selectable text"></pre>
-              <img class="terminal-fallback-art" src="assets/intro-color-60.webp" alt="60-column color ASCII portrait" hidden>
+            <div class="terminal-image-area">
+              <div class="terminal-art-slot">
+                <pre class="portal-code portrait-text" tabindex="0" aria-label="Selectable color ASCII portrait" aria-describedby="terminal-copy-help" data-vision="ASCII portrait" data-kind="Selectable text"></pre>
+                <img class="terminal-fallback-art" src="assets/intro-color-60.webp" alt="60-column color ASCII portrait" hidden>
+              </div>
             </div>
             <div class="terminal-bio" id="terminal-stats" hidden>
               <h2 class="terminal-user" data-type>behrad@github</h2>

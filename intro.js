@@ -11,7 +11,7 @@ const terminal = opening.querySelector(".intro-terminal");
 const slot = opening.querySelector(".terminal-art-slot");
 const finalCode = slot.querySelector(".portal-code");
 const fallbackArt = slot.querySelector(".terminal-fallback-art");
-const statsButton = opening.querySelector(".full-stat");
+const statsButton = terminal.querySelector(".full-stat");
 const bio = opening.querySelector(".terminal-bio");
 const copy = opening.querySelector(".opening-copy");
 const copyLines = [...copy.querySelectorAll("[data-headline], [data-lede]")].map((node) => [node, node.textContent]);
@@ -35,14 +35,16 @@ const plainCode = document.querySelector('[data-art-source="60"]').content.textC
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const compactLayout = matchMedia("(max-width: 48rem), (max-height: 34rem) and (hover: none) and (pointer: coarse)");
 const replayButton = document.querySelector("[data-replay]");
-let toggling = false;
+let running = false;
+let nextAction;
+let finishMotion = false;
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function animate(duration, update) {
-  if (reducedMotion.matches) {
+  if (reducedMotion.matches || finishMotion) {
     update(1);
     return Promise.resolve();
   }
@@ -52,7 +54,7 @@ function animate(duration, update) {
       const elapsed = Math.max(0, Math.min(1, (time - start) / duration));
       const eased = elapsed * elapsed * (3 - 2 * elapsed);
       update(eased);
-      if (elapsed < 1 && !reducedMotion.matches) requestAnimationFrame(frame);
+      if (elapsed < 1 && !reducedMotion.matches && !finishMotion) requestAnimationFrame(frame);
       else {
         update(1);
         resolve();
@@ -76,6 +78,7 @@ function sceneMotion(element, frames, duration, options = {}) {
     duration, easing: sceneTiming, fill: "both", ...options,
   });
   sceneAnimations.push(animation);
+  if (finishMotion) animation.finish();
   return animation.finished.catch(() => {});
 }
 
@@ -287,7 +290,7 @@ async function showVision(regions) {
   if (!reducedMotion.matches) await wait(460);
 }
 
-async function eraseScene() {
+async function eraseScene(transfer) {
   activeArt = null;
   opening.dataset.stage = "glitch";
   const slices = Array.from({ length: 9 }, (_, index) => {
@@ -305,6 +308,7 @@ async function eraseScene() {
   });
   try {
     await Promise.all([
+      transfer?.(),
       sceneMotion(scanArt, [{ opacity: 1 }, { opacity: 0 }], 100, { easing: "steps(1, end)" }),
       sceneMotion(visionBoxes, [{ opacity: 1 }, { opacity: 0 }], 165, { easing: "steps(3, end)" }),
       ...slices.map((strip, index) => {
@@ -367,31 +371,31 @@ async function settlePortrait(morph, portrait, bounds) {
   const scale = Math.min(bounds.width / canvas.width, bounds.height / canvas.height);
   const left = bounds.left + (bounds.width - canvas.width * scale) / 2;
   const top = bounds.top + (bounds.height - canvas.height * scale) / 2;
-  const times = [730, 810, 895, 980, 1080];
-
-  await animate(1430, (progress) => {
-    const elapsed = progress * 1430;
+  const steps = [0, .28, .58, .86, 1];
+  let previous = -1;
+  await animate(535, (progress) => {
+    const beat = Math.min(steps.length - 1, Math.floor(progress * steps.length));
+    if (beat === previous) return;
+    previous = beat;
     context.clearRect(0, 0, layer.width, layer.height);
     for (const glyph of glyphs) {
       if (glyph.arrived) continue;
       const { index, x, y, height, fromX, fromY, fromWidth, fromHeight, character, seed } = glyph;
-      const delay = 95 + seed % 235;
-      const duration = times[(seed >>> 12) % times.length];
-      const time = Math.max(0, (elapsed - delay) / duration);
-      if (time >= 1) {
+      const step = Math.min(4, beat + (seed % 3 === 0 && beat > 0 ? 1 : 0));
+      if (step === 4) {
         portrait.paintGlyph(index, character);
         glyph.arrived = true;
         continue;
       }
       const cell = portrait.glyphs[index];
-      const ease = time * time * (3 - 2 * time);
-      const arc = Math.sin(Math.PI * time);
+      const jump = steps[step];
       const endX = left + (cell.column + .5) * portrait.cellWidth * scale;
       const endY = top + (cell.row + .5) * cellHeight * scale;
-      const drawX = fromX + (endX - fromX) * ease + arc * ((seed >>> 8) % 31 - 15);
-      const drawY = fromY + (endY - fromY) * ease - arc * (16 + (seed >>> 16) % 33);
-      const drawWidth = fromWidth + (portrait.cellWidth * scale - fromWidth) * ease;
-      const drawHeight = fromHeight + (cellHeight * scale - fromHeight) * ease;
+      const offset = step === 0 ? 0 : (step % 2 ? 1 : -1) * (3 + seed % 9);
+      const drawX = fromX + (endX - fromX) * jump + offset;
+      const drawY = fromY + (endY - fromY) * jump;
+      const drawWidth = fromWidth + (portrait.cellWidth * scale - fromWidth) * jump;
+      const drawHeight = fromHeight + (cellHeight * scale - fromHeight) * jump;
       context.drawImage(snapshot, x, y, cellWidth, height, drawX - drawWidth / 2, drawY - drawHeight / 2, drawWidth, drawHeight);
     }
   });
@@ -462,51 +466,38 @@ async function introduction() {
     sceneReady, portraitReady, stagePhoto.decode().then(() => true, () => false),
   ]);
   let morph;
+  let typing;
   try {
     portrait?.reset();
-    if (shot && photoReady && !reducedMotion.matches) {
+    if (shot && photoReady && !reducedMotion.matches && !finishMotion) {
       shot.art.reset();
       shot.art.reveal(1);
       activeArt = shot.art;
       await scanPhoto();
-      if (!reducedMotion.matches) await showVision(shot.regions);
-      if (!reducedMotion.matches) {
+      if (!reducedMotion.matches && !finishMotion) await showVision(shot.regions);
+      if (!reducedMotion.matches && !finishMotion) {
         activeArt = null;
         if (portrait) morph = liftPortrait(shot);
-        await eraseScene();
+        await eraseScene(() => {
+          terminal.classList.add("is-present");
+          const bounds = portrait?.canvas.getBoundingClientRect();
+          typing = revealCopy();
+          return Promise.all([glitchIn(terminal), morph && settlePortrait(morph, portrait, bounds)]);
+        });
+        morph?.layer.remove();
       }
-      activeArt = null;
     }
-    opening.dataset.stage = "ready";
+    displayFinal();
     clearSceneMotion();
     visionBoxes.replaceChildren();
-    await Promise.all([revealCopy(), revealTerminal(portrait, morph)]);
-    statsButton.hidden = false;
+    activeArt = portrait;
+    await Promise.all([
+      typing ?? revealCopy(),
+      portrait && !morph && animate(950, (progress) => portrait.reveal(progress)),
+    ]);
   } finally {
     morph?.layer.remove();
   }
-}
-
-async function revealTerminal(portrait, morph) {
-  terminal.classList.add("is-present");
-  const bounds = portrait?.canvas.getBoundingClientRect();
-  const frame = reducedMotion.matches ? Promise.resolve() : glitchIn(terminal);
-  if (morph) {
-    await Promise.all([
-      frame,
-      settlePortrait(morph, portrait, bounds),
-      sceneMotion(morph.layer, [
-        { filter: "grayscale(0) brightness(1)" },
-        { filter: "grayscale(1) brightness(2)" },
-      ], 1150),
-    ]);
-    morph.layer.remove();
-  } else {
-    await frame;
-    if (portrait) await animate(1250, (progress) => portrait.reveal(progress));
-  }
-  clearSceneMotion();
-  activeArt = portrait;
 }
 
 function selectCode() {
@@ -528,10 +519,7 @@ finalCode.addEventListener("keydown", (event) => {
   }
 });
 
-statsButton.addEventListener("click", async () => {
-  if (toggling) return;
-  toggling = true;
-  replayButton.disabled = true;
+async function toggleDetails() {
   const selection = window.getSelection();
   if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
   const expand = opening.dataset.expanded === "false";
@@ -561,12 +549,9 @@ statsButton.addEventListener("click", async () => {
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
     await revealCopy();
   }
-  toggling = false;
-  replayButton.disabled = false;
-});
+}
 
 async function playIntroduction(replay = false) {
-  replayButton.disabled = true;
   // The compact layout switches from a stacked terminal to the short photo scene.
   // Reserve its height during Replay so the sections below don't jump twice.
   if (replay && compactLayout.matches) opening.style.minHeight = `${opening.offsetHeight}px`;
@@ -579,7 +564,6 @@ async function playIntroduction(replay = false) {
   copy.classList.remove("is-visible");
   terminal.classList.remove("is-present");
   bio.hidden = true;
-  statsButton.hidden = true;
   statsButton.setAttribute("aria-expanded", "false");
   try {
     if (replay) {
@@ -601,19 +585,41 @@ async function playIntroduction(replay = false) {
     opening.style.removeProperty("opacity");
     opening.style.removeProperty("min-height");
     document.documentElement.dataset.opening = "done";
-    replayButton.disabled = false;
+    }
+}
+
+async function replayIntroduction() {
+  const selection = window.getSelection();
+  if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  await playIntroduction(true);
+}
+
+async function run(action) {
+  if (running) {
+    nextAction = action;
+    finishMotion = true;
+    for (const animation of sceneAnimations) {
+      if (animation.playState !== "idle") animation.finish();
+    }
+    return;
+  }
+  running = true;
+  try {
+    await action();
+  } finally {
+    finishMotion = false;
+    running = false;
+    const queued = nextAction;
+    nextAction = null;
+    if (queued) void run(queued);
   }
 }
 
+statsButton.hidden = false;
 replayButton.hidden = false;
-replayButton.addEventListener("click", async () => {
-  if (replayButton.disabled || toggling) return;
-  replayButton.disabled = true;
-  const selection = window.getSelection();
-  if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
-  await animate(240, (progress) => { opening.style.opacity = String(1 - progress); });
-  window.scrollTo({ top: 0, behavior: "instant" });
-  await playIntroduction(true);
-});
-playIntroduction();
+statsButton.addEventListener("click", () => void run(toggleDetails));
+replayButton.addEventListener("click", () => void run(replayIntroduction));
+scene.querySelector("[data-early-details]").addEventListener("click", () => void run(toggleDetails));
+scene.querySelector("[data-early-replay]").addEventListener("click", () => void run(replayIntroduction));
+void run(playIntroduction);
