@@ -33,8 +33,15 @@ const rebusPieces = new Map(copyLines.map(([line]) => {
 const bioLines = [...bio.querySelectorAll("[data-type]")].map((node) => [node, node.textContent]);
 const plainCode = document.querySelector('[data-art-source="60"]').content.textContent;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const compactLayout = matchMedia("(max-width: 48rem), (max-height: 34rem) and (hover: none) and (pointer: coarse)");
-const replayButton = document.querySelector("[data-replay]");
+const compactLayout = matchMedia("(max-width: 48rem)");
+const consolePanel = terminal.querySelector(".terminal-console");
+const commandForm = consolePanel.querySelector("form");
+const commandInput = commandForm.querySelector("input");
+const suggestion = consolePanel.querySelector(".command-suggestion");
+const commandStatus = consolePanel.querySelector(".terminal-status");
+const commands = ["cd work", "cd about", "cd moredetails"];
+let idleSince = performance.now();
+let errorTimer;
 let running = false;
 let nextAction;
 let finishMotion = false;
@@ -519,57 +526,65 @@ finalCode.addEventListener("keydown", (event) => {
   }
 });
 
+async function typeDetails() {
+  const totalCharacters = bioLines.reduce((total, [, text]) => total + text.length, 0);
+  let cursorLine;
+  consolePanel.dataset.typing = "";
+  try {
+    await animate(1950, (progress) => {
+      let remaining = Math.ceil(totalCharacters * progress);
+      let activeLine;
+      for (const [node, text] of bioLines) {
+        const part = text.slice(0, Math.max(0, remaining));
+        if (node.textContent !== part) node.textContent = part;
+        if (remaining > 0) activeLine = node;
+        remaining -= text.length;
+      }
+      activeLine ??= bioLines[0][0];
+      if (cursorLine !== activeLine) {
+        cursorLine?.classList.remove("is-typing");
+        cursorLine = activeLine;
+        cursorLine.classList.add("is-typing");
+      }
+      const overflow = cursorLine.getBoundingClientRect().bottom - bio.getBoundingClientRect().bottom;
+      if (overflow > 0) bio.scrollTop += Math.ceil(overflow);
+    });
+  } finally {
+    cursorLine?.classList.remove("is-typing");
+    delete consolePanel.dataset.typing;
+    idleSince = performance.now();
+  }
+}
+
 async function toggleDetails() {
   const selection = window.getSelection();
   if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
   const expand = opening.dataset.expanded === "false";
   statsButton.setAttribute("aria-expanded", String(expand));
   if (expand) {
-    opening.dataset.liquid = "false";
-    await animate(460, (progress) => {
-      for (const [node, text] of copyLines) renderRebus(node, text, Math.ceil(text.length * (1 - progress)));
-    });
-    copy.classList.remove("is-visible");
+    if (!compactLayout.matches) {
+      opening.dataset.liquid = "false";
+      await animate(460, (progress) => {
+        for (const [node, text] of copyLines) renderRebus(node, text, Math.ceil(text.length * (1 - progress)));
+      });
+      copy.classList.remove("is-visible");
+    }
     opening.dataset.expanded = "true";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
     for (const [node] of bioLines) node.textContent = "";
     bio.hidden = false;
-    const totalCharacters = bioLines.reduce((total, [, text]) => total + text.length, 0);
-    await animate(1950, (progress) => {
-      let remaining = Math.ceil(totalCharacters * progress);
-      for (const [node, text] of bioLines) {
-        const part = text.slice(0, Math.max(0, remaining));
-        if (node.textContent !== part) node.textContent = part;
-        remaining -= text.length;
-      }
-    });
+    bio.scrollTop = 0;
+    await typeDetails();
   } else {
     bio.hidden = true;
     opening.dataset.expanded = "false";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
-    await revealCopy();
+    if (!copy.classList.contains("is-visible")) await revealCopy();
   }
 }
 
-async function playIntroduction(replay = false) {
-  // The compact layout switches from a stacked terminal to the short photo scene.
-  // Reserve its height during Replay so the sections below don't jump twice.
-  if (replay && compactLayout.matches) opening.style.minHeight = `${opening.offsetHeight}px`;
-  if (!replay) document.documentElement.dataset.opening = "playing";
-  activeArt = null;
-  opening.dataset.stage = "photo";
-  opening.dataset.expanded = "false";
-  opening.dataset.copyDone = "false";
-  opening.dataset.liquid = "false";
-  copy.classList.remove("is-visible");
-  terminal.classList.remove("is-present");
-  bio.hidden = true;
-  statsButton.setAttribute("aria-expanded", "false");
+async function playIntroduction() {
   try {
-    if (replay) {
-      await animate(280, (progress) => { opening.style.opacity = String(progress); });
-      opening.style.removeProperty("opacity");
-    }
     await introduction();
   } catch {
     activeArt = await portraitReady;
@@ -579,21 +594,72 @@ async function playIntroduction(replay = false) {
     opening.dataset.copyDone = "true";
     for (const [node, text] of copyLines) renderRebus(node, text, text.length);
     opening.dataset.liquid = "true";
-    statsButton.hidden = false;
   } finally {
     clearSceneMotion();
-    opening.style.removeProperty("opacity");
-    opening.style.removeProperty("min-height");
     document.documentElement.dataset.opening = "done";
-    }
+    idleSince = performance.now();
+  }
 }
 
-async function replayIntroduction() {
-  const selection = window.getSelection();
-  if (selection?.containsNode(finalCode, true)) selection.removeAllRanges();
-  window.scrollTo({ top: 0, behavior: "instant" });
-  await playIntroduction(true);
+function updateSuggestion() {
+  const elapsed = performance.now() - idleSince - 2400;
+  if (commandInput.value || elapsed < 0 || consolePanel.hasAttribute("data-typing")) {
+    suggestion.textContent = "";
+    return;
+  }
+  const index = Math.floor(elapsed / 4700) % commands.length;
+  const length = reducedMotion.matches ? commands[index].length : Math.floor(elapsed % 4700 / 90);
+  suggestion.textContent = commands[index].slice(0, length);
+  suggestion.dataset.complete = commands[index];
 }
+
+function clearCommandStatus() {
+  clearTimeout(errorTimer);
+  commandStatus.hidden = true;
+}
+
+commandInput.addEventListener("input", () => {
+  idleSince = performance.now();
+  clearCommandStatus();
+  updateSuggestion();
+});
+
+commandInput.addEventListener("keydown", (event) => {
+  if (event.key === "Tab" && !event.shiftKey && !commandInput.value && suggestion.textContent) {
+    event.preventDefault();
+    commandInput.value = suggestion.dataset.complete;
+    updateSuggestion();
+  }
+});
+
+commandForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = commandInput.value.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!value) return;
+  commandInput.value = "";
+  idleSince = performance.now();
+  clearCommandStatus();
+  updateSuggestion();
+  switch (value) {
+    case "cd work":
+      location.assign("work/");
+      break;
+    case "cd about":
+      location.assign("about/");
+      break;
+    case "cd moredetails":
+      if (opening.dataset.expanded === "false") void run(toggleDetails);
+      break;
+    case "help":
+      commandStatus.textContent = commands.join(" · ");
+      commandStatus.hidden = false;
+      break;
+    default:
+      commandStatus.textContent = "Unknown command. Type help.";
+      commandStatus.hidden = false;
+  }
+  if (!commandStatus.hidden) errorTimer = setTimeout(clearCommandStatus, 5000);
+});
 
 async function run(action) {
   if (running) {
@@ -617,9 +683,6 @@ async function run(action) {
 }
 
 statsButton.hidden = false;
-replayButton.hidden = false;
 statsButton.addEventListener("click", () => void run(toggleDetails));
-replayButton.addEventListener("click", () => void run(replayIntroduction));
-scene.querySelector("[data-early-details]").addEventListener("click", () => void run(toggleDetails));
-scene.querySelector("[data-early-replay]").addEventListener("click", () => void run(replayIntroduction));
+setInterval(updateSuggestion, 90);
 void run(playIntroduction);

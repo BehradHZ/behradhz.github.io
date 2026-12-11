@@ -10,21 +10,14 @@
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="editorial.css">
   <link rel="stylesheet" href="intro.css">
-  <script src="chronos.js" defer></script>
-  <script src="site.js" defer></script>
   <script src="intro.js" defer></script>
   <title>Pattern Index — Behrad Hozouri</title>
 </head>
 <body class="home-page" id="top">
-  <a class="skip" href="#work">Skip to projects</a>
   <main class="shell">
     <section class="opening" aria-labelledby="hero-title">
       <div class="opening-stage" data-intro data-stage="photo" data-expanded="false">
         <div class="intro-scene">
-          <div class="scene-controls">
-            <button type="button" class="full-stat" data-early-details>Details</button>
-            <button type="button" class="full-stat" data-early-replay>Replay</button>
-          </div>
           <div class="scene-plane">
             <img class="intro-original" src="assets/intro-scene.webp" width="1774" height="887" fetchpriority="high" alt="Behrad Hozouri on an autumn roadside, with trees and a metal guardrail">
             <canvas class="scan-ascii" aria-hidden="true"></canvas>
@@ -34,13 +27,13 @@
         </div>
 
         <div class="opening-copy">
-          <div class="hero-micro hero-micro-top" aria-hidden="true">
-            <span class="micro-target"></span><span class="micro-label">PATTERN INDEX / 01</span><span class="mini-bars"></span><span class="micro-star">✳</span>
-          </div>
           <h1 id="hero-title" aria-label="Read the pattern." data-vision="Pattern Index" data-kind="Typography">
             <span data-headline>READ <span class="hero-rebus rebus-look" aria-hidden="true"><img src="assets/rebus-eye.webp" width="480" height="320" alt=""></span>THE</span>
             <span class="pattern-word"><span data-headline>PAT<span class="hero-rebus rebus-spark" aria-hidden="true"></span>TERN</span><span class="title-stop">.</span></span>
           </h1>
+          <div class="hero-micro hero-micro-top" aria-hidden="true">
+            <span class="micro-target"></span><span class="micro-label">PATTERN INDEX / 01</span><span class="mini-bars"></span><span class="micro-star">✳</span>
+          </div>
           <p data-lede>Hi, I’m Behrad, a Computer Engineering student at Amirkabir University of Technology. I build Android apps<span class="hero-rebus rebus-player" aria-hidden="true"><img src="assets/player.webp" width="332" height="740" alt=""></span>, image tools<span class="hero-rebus rebus-prompt" aria-hidden="true"></span>, and algorithmic experiments.</p>
           <div class="hero-micro hero-micro-bottom" aria-hidden="true">
             <span class="micro-star">✳</span><span class="micro-label">IMAGE → GLYPH → PATTERN</span><span class="micro-scale"></span><span class="micro-wheel"></span>
@@ -51,10 +44,6 @@
           <header class="intro-chrome">
             <span>~/profile</span>
             <div class="terminal-controls">
-              <nav class="terminal-nav" aria-label="Main navigation">
-                <a href="#work">Work</a>
-                <a href="about/">About</a>
-              </nav>
               <span aria-hidden="true">tty0</span>
               <button type="button" class="full-stat" aria-expanded="false" aria-controls="terminal-stats" hidden>Details</button>
             </div>
@@ -64,6 +53,11 @@
               <div class="terminal-art-slot">
                 <pre class="portal-code portrait-text" tabindex="0" aria-label="Selectable color ASCII portrait" aria-describedby="terminal-copy-help" data-vision="ASCII portrait" data-kind="Selectable text"></pre>
                 <img class="terminal-fallback-art" src="assets/intro-color-60.webp" alt="60-column color ASCII portrait" hidden>
+              </div>
+              <p class="terminal-credit" id="terminal-copy-help">Rendered with <a href="https://github.com/BehradHZ/symbol-art">symbol-art</a><span class="sr-only">. Select the portrait to copy its ASCII.</span></p>
+              <div class="terminal-annotation">
+                <span>Behrad<br>Hozouri</span>
+                <span class="terminal-reticle" aria-hidden="true"></span>
               </div>
             </div>
             <div class="terminal-bio" id="terminal-stats" hidden>
@@ -90,26 +84,22 @@
                 <div class="terminal-field"><dt data-type>stack.tools</dt><dd data-type>Git · Docker · VS Code</dd></div>
                 </dl>
               </div>
-              <p class="terminal-prompt"><span data-type>behrad@github:~$</span><span class="terminal-block" data-ready-cursor aria-hidden="true"></span></p>
             </div>
           </div>
-          <figcaption class="intro-footer">
-            <span id="terminal-copy-help">Rendered with <a href="https://github.com/BehradHZ/symbol-art">symbol-art</a><span class="sr-only">. Select the portrait to copy its ASCII.</span></span>
-            <button type="button" class="header-control" data-replay hidden>Replay</button>
-          </figcaption>
+          <div class="terminal-console">
+            <p class="terminal-status" role="status" hidden></p>
+            <form class="terminal-prompt" autocomplete="off">
+              <span aria-hidden="true">~/profile $</span>
+              <div class="command-line">
+                <span class="command-preview" aria-hidden="true"><span class="command-suggestion"></span><span class="terminal-block"></span></span>
+                <input type="text" aria-label="Terminal command" aria-describedby="terminal-command-help"
+                  placeholder=" " autocapitalize="off" spellcheck="false" maxlength="80">
+              </div>
+            </form>
+            <p class="sr-only" id="terminal-command-help">Type cd work, cd about, or cd moredetails and press Enter. Press Tab to complete the visible suggestion while the input is empty.</p>
+          </div>
         </figure>
 
-      </div>
-      <div class="opening-links">
-        <div class="hero-register">
-          <p class="eyebrow"><span class="swatch" aria-hidden="true"></span> Pattern Index / Portfolio</p>
-          <div class="registration" data-vision="Profile metadata" data-kind="Micrographics" data-note="Source / GitHub">
-            <span class="micro-target" data-vision="Registration mark" data-kind="Micrographic" aria-hidden="true"></span>
-            <span class="mini-bars" data-vision="Profile bars" data-kind="Micrographic" aria-hidden="true"></span>
-            <span>BH / GITHUB</span>
-          </div>
-        </div>
-        <a class="button button-dark" href="#work">Explore projects <span class="button-mark" aria-hidden="true"></span></a>
       </div>
       <template data-art-source="60">&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;__._&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
 &#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;.-&quot;&quot;^&#x27;&#x27;:`.-.&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
@@ -164,148 +154,6 @@
 &#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;!*_/!;,&quot;_~_&lt;&quot;;_&gt;;;__,&#x27;;,&quot;~_&#x27;,&#x27;^:&#x27;&#x27;&#x27;,,,_,^&#x27;-`&#32;&#32;&#32;&#32;&#32;&#32;</template>
     </section>
 
-    <section class="work" id="work" aria-labelledby="work-title">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow"><span class="swatch" aria-hidden="true"></span> From my GitHub</p>
-          <h2 id="work-title">Selected work<span class="title-stop">.</span></h2>
-        </div>
-        <p>Hover to inspect a project detail. Click it to pin the Vision frame.</p>
-      </div>
-
-      <div class="project-grid">
-        <article class="project theme-syntax" id="symbol-art" data-vision="symbol-art" data-kind="Image processing" data-note="Python">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="symbol-art"><img src="assets/ascii.webp" alt="Example ASCII portrait produced by symbol-art" loading="lazy" width="1000" height="1000"></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Image processing <span aria-hidden="true">/</span> Python</p>
-            <h3><a href="https://github.com/BehradHZ/symbol-art" data-project="symbol" aria-haspopup="dialog">symbol-art</a></h3>
-            <p>Turns images into font-aware ASCII art from a local web interface or CLI.</p>
-            <a class="minor-link" href="https://github.com/BehradHZ/symbol-art">Repository <span aria-hidden="true">+</span></a>
-          </div>
-        </article>
-        <article class="project theme-audio" id="meowzix" data-vision="Meowzix" data-kind="Android app" data-note="Kotlin · Media3">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Meowzix"><span class="player-orbit"></span><span class="player-wave"></span><img src="assets/player.webp" alt="Meowzix Now Playing screen" loading="lazy" width="332" height="740"></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Android app <span aria-hidden="true">/</span> Kotlin · Media3</p>
-            <h3><a href="https://github.com/BehradHZ/meowzix" data-project="player" aria-haspopup="dialog">Meowzix</a></h3>
-            <p>A local-first music player for device audio and Telegram tracks.</p>
-            <a class="minor-link" href="https://github.com/BehradHZ/meowzix">Repository <span aria-hidden="true">+</span></a>
-          </div>
-        </article>
-        <article class="project theme-search" id="chronos-world" data-vision="Chronos World" data-kind="AI coursework" data-note="Python">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Chronos World"><div class="mini-grid" aria-hidden="true"></div></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">AI coursework <span aria-hidden="true">/</span> Python</p>
-            <h3><a href="https://github.com/BehradHZ/Chronos-World" data-project="chronos" aria-haspopup="dialog">Chronos World</a></h3>
-            <p>A simulation for testing search, planning, and learning algorithms.</p>
-            <a class="minor-link" href="https://github.com/BehradHZ/Chronos-World">Repository <span aria-hidden="true">+</span></a>
-          </div>
-        </article>
-        <article class="project theme-data" id="order-management-db" data-vision="Order Management DB" data-kind="Database coursework" data-note="PostgreSQL">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Order Management DB"><div class="schema-art" aria-hidden="true"><span data-vision="Order" data-kind="Database entity">ORDER</span><span data-vision="Item" data-kind="Database entity">ITEM</span><span data-vision="Stock" data-kind="Database entity">STOCK</span></div></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Database coursework <span aria-hidden="true">/</span> PostgreSQL</p>
-            <h3><a href="https://github.com/BehradHZ/order-management-db">Order Management DB</a></h3>
-            <p>An e-commerce database covering schema design, transactions, roles, and auditing.</p>
-
-          </div>
-        </article>
-        <article class="project theme-interface" id="bemirfood" data-vision="Bemirfood" data-kind="Desktop prototype" data-note="JavaFX">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Bemirfood"><div class="food-art" aria-hidden="true"><span class="menu-art" data-vision="Menu" data-kind="Interface"></span><span class="plate-art" data-vision="Dish" data-kind="Interface"></span><span class="order-art" data-vision="Order" data-kind="Interface"></span></div></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Desktop prototype <span aria-hidden="true">/</span> JavaFX</p>
-            <h3><a href="https://github.com/BehradHZ/Bemirfood">Bemirfood</a></h3>
-            <p>A JavaFX interface prototype for a food-delivery app.</p>
-
-          </div>
-        </article>
-        <article class="project theme-math" id="reduced-row-echelon-form-calculator" data-vision="Matrix Row Reduction" data-kind="Command-line tool" data-note="Python · Fraction">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Matrix Row Reduction"><div class="matrix-art" aria-hidden="true"><span data-vision="First row" data-kind="Matrix">1 2 3</span><span data-vision="Second row" data-kind="Matrix">0 1 4</span><span data-vision="Third row" data-kind="Matrix">0 0 1</span></div></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Command-line tool <span aria-hidden="true">/</span> Python · Fraction</p>
-            <h3><a href="https://github.com/BehradHZ/Reduced-Row-Echelon-Form-Calculator">Matrix Row Reduction</a></h3>
-            <p>Reduces matrices with exact arithmetic, automatically or step by step.</p>
-
-          </div>
-        </article>
-        <article class="project theme-plan" id="dotick" data-vision="Dotick" data-kind="Product documentation" data-note="Rebuild in planning">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Dotick"><div class="plan-art" aria-hidden="true"><span data-vision="To do" data-kind="Task state">☐</span><span data-vision="In progress" data-kind="Task state">◫</span><span data-vision="Done" data-kind="Task state">✓</span></div></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Product documentation <span aria-hidden="true">/</span> Rebuild in planning</p>
-            <h3><a href="https://github.com/BehradHZ/Dotick">Dotick</a></h3>
-            <p>A personal task manager being rebuilt from product scenarios.</p>
-
-          </div>
-        </article>
-        <article class="project theme-weather" id="comic-weather" data-vision="Comic Weather" data-kind="Web experiment" data-note="JavaScript">
-          <div class="project-visual" data-vision="Project preview" data-kind="Artwork" data-note="Comic Weather"><div class="weather-art" aria-hidden="true"><span data-vision="Sun" data-kind="Weather symbol">☀</span><span data-vision="Cloud" data-kind="Weather symbol">☁</span></div></div>
-          <div class="project-body">
-            <p class="project-type" data-vision="Technology and category" data-kind="Metadata">Web experiment <span aria-hidden="true">/</span> JavaScript</p>
-            <h3><a href="https://github.com/BehradHZ/comic-weather">Comic Weather</a></h3>
-            <p>A weather-forecast interface presented in a comic style.</p>
-
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="rebus" aria-labelledby="rebus-title" data-vision="How I work" data-kind="Rebus" data-note="Type, image and symbols">
-      <p class="eyebrow" id="rebus-title"><span class="swatch" aria-hidden="true"></span> How I work</p>
-      <p class="rebus-line">I <span class="rebus-image" data-vision="Look" data-kind="Rebus image"><img src="assets/rebus-eye.webp" alt="look" loading="lazy" width="144" height="96"></span> for <span class="rebus-type" data-vision="Patterns" data-kind="Modular type">PATTERNS</span>, then <span class="rebus-pop" data-vision="Asterisk" data-kind="Rebus symbol" aria-hidden="true">✷</span> turn them into <span class="rebus-type" data-vision="Tools" data-kind="Modular type">TOOLS</span><span class="rebus-chip" data-vision="Terminal prompt" data-kind="Rebus symbol" aria-hidden="true">&gt;_</span>.</p>
-      <a class="button button-light" href="about/">More about me <span class="button-mark" aria-hidden="true"></span></a>
-    </section>
   </main>
-
-  <footer class="footer archive-footer">
-    <div class="shell archive-inner">
-      <div class="archive-main">
-        <a class="wordmark" href="#top" aria-label="Behrad Hozouri, back to top"><span class="mark" aria-hidden="true"></span><span>BEHRAD<br>HOZOURI</span></a>
-        <a href="#work">Project index</a>
-        <a href="about/">About me</a>
-        <a href="https://github.com/BehradHZ">GitHub</a>
-      </div>
-      <div class="archive-plate" data-vision="Pattern Index" data-kind="Micrographics" data-note="GitHub project archive">
-        <div class="archive-plate-top"><span class="full-bars" data-vision="Index bars" data-kind="Micrographic" aria-hidden="true"></span><span class="micro-target" data-vision="Registration mark" data-kind="Micrographic" aria-hidden="true"></span><span class="micro-wheel" data-vision="Registration wheel" data-kind="Micrographic" aria-hidden="true"></span></div>
-        <dl><div data-vision="GitHub" data-kind="Source" data-note="Project archive"><dt>Source</dt><dd>GitHub</dd></div><div data-vision="Pattern Index" data-kind="Format" data-note="Website"><dt>Format</dt><dd>Portfolio</dd></div><div data-vision="BehradHZ" data-kind="Author"><dt>Author</dt><dd>BehradHZ</dd></div></dl>
-      </div>
-    </div>
-  </footer>
-
-  <dialog class="project-dialog" id="project-dialog" aria-labelledby="detail-title">
-    <div class="dialog-shell">
-      <button type="button" class="dialog-close" aria-label="Close project details" autofocus>×</button>
-      <p class="eyebrow" id="detail-type"></p>
-      <h2 id="detail-title"></h2>
-      <p class="dialog-summary" id="detail-description"></p>
-      <div id="detail-demo"></div>
-      <a class="button button-dark" id="detail-repository" href="https://github.com/BehradHZ">View repository <span class="button-mark" aria-hidden="true"></span></a>
-    </div>
-  </dialog>
-  <template id="demo-symbol">
-    <div class="comparison">
-      <figure><img src="assets/portrait.webp" alt="Original portrait of Behrad" width="880" height="880"><figcaption>Input photograph</figcaption></figure>
-      <figure><img src="assets/ascii.webp" alt="The portrait rendered as ASCII characters" width="1000" height="1000"><figcaption>Output from symbol-art</figcaption></figure>
-    </div>
-  </template>
-  <template id="demo-player">
-    <figure class="player-detail">
-      <img src="assets/player.webp" alt="Meowzix Now Playing interface with album art and playback controls" width="332" height="740">
-      <figcaption>Now Playing screen from the Meowzix repository.</figcaption>
-    </figure>
-  </template>
-  <template id="demo-chronos">
-    <div class="route-demo">
-      <h3>Pathfinding demo</h3>
-      <p>Compare a search that minimizes steps with one that minimizes the cost of crossing the grid.</p>
-      <div class="route-controls" role="group" aria-label="Pathfinding algorithm">
-        <button type="button" data-algorithm="bfs" aria-pressed="true">BFS</button>
-        <button type="button" data-algorithm="ucs" aria-pressed="false">Uniform-cost search</button>
-      </div>
-      <div class="route-board" aria-hidden="true"></div>
-      <p class="route-result" role="status"></p>
-      <p class="route-caption">Highlighted tiles mark the route. Rough terrain costs 5 per tile.</p>
-    </div>
-  </template>
-
 </body>
 </html>
