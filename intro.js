@@ -72,7 +72,7 @@ const layerLayout = [
   { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.607, .45, .193, .41], narrow: [.60, .395, .42, .145] },
   { key: "person", label: "PERSON", depth: 205, wide: [.817, .35, .193, .52], narrow: [.77, .20, .35, .19] },
 ];
-const layerTilt = "rotateZ(-17deg) rotateY(36deg) rotateX(-34deg)";
+const layerTilt = "rotateZ(-17deg) rotateY(36deg) rotateX(34deg)";
 const glyphTiming = [
   [0, 770], [120, 620], [180, 1030], [25, 830],
   [165, 790], [260, 625], [95, 925], [310, 750],
