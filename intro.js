@@ -471,6 +471,7 @@ async function revealCopy() {
   opening.dataset.copyDone = "true";
   await typeOpeningLine(...copyLines[2], 1100);
   opening.dataset.liquid = "true";
+  layoutMarquee();
 }
 
 function displayFinal() {
@@ -608,6 +609,7 @@ async function playIntroduction() {
     opening.dataset.liquid = "true";
   } finally {
     clearSceneMotion();
+    layoutMarquee();
     document.documentElement.dataset.opening = "done";
     idleSince = performance.now();
   }
@@ -722,6 +724,19 @@ async function run(action) {
   }
 }
 
+function layoutMarquee() {
+  const marquee = document.querySelector(".home-marquee");
+  const stage = opening.getBoundingClientRect();
+  const copyEnd = copy.querySelector(".hero-micro-bottom").getBoundingClientRect().bottom;
+  const top = compactLayout.matches ? stage.bottom - 4 : copyEnd + 12;
+  const bottom = compactLayout.matches ? window.innerHeight - 4 : stage.bottom - 5;
+  const height = Math.max(0, bottom - top);
+  marquee.style.top = `${top}px`;
+  marquee.style.height = `${height}px`;
+  const maxSize = window.innerWidth * (compactLayout.matches ? .21 : .15);
+  marquee.style.setProperty("--marquee-size", `${Math.min(height * 1.06, maxSize)}px`);
+}
+
 function setupPointerGrid() {
   const grid = document.querySelector(".pointer-grid");
   const context = grid.getContext("2d");
@@ -732,6 +747,9 @@ function setupPointerGrid() {
   let width, height;
   let columns = [], rows = [];
   let activeCell = null;
+  const trail = new Map();
+  const fadeDuration = 800;
+  const maxTrail = 13;
 
   function dividers(size, preferredSpacing) {
     const count = Math.max(2, Math.round(size / preferredSpacing));
@@ -739,7 +757,7 @@ function setupPointerGrid() {
       Math.round(size * (index + 1) / count) + .5);
   }
 
-  function paint() {
+  function paint(time) {
     frame = 0;
     context.clearRect(0, 0, width, height);
     context.strokeStyle = "#ffffff15";
@@ -769,10 +787,27 @@ function setupPointerGrid() {
     }
     context.stroke();
 
+    context.fillStyle = accent;
+    for (const [key, cell] of trail) {
+      const opacity = 1 - (time - cell.leftAt) / fadeDuration;
+      if (opacity <= 0) {
+        trail.delete(key);
+        continue;
+      }
+      context.globalAlpha = Math.min(1, opacity);
+      context.fillRect(cell.column * cellSize, cell.row * cellSize, cellSize, cellSize);
+    }
+    context.globalAlpha = 1;
     if (activeCell) {
-      context.fillStyle = accent;
       context.fillRect(activeCell.column * cellSize, activeCell.row * cellSize, cellSize, cellSize);
     }
+    if (trail.size) schedulePaint();
+  }
+
+  function rememberActiveCell() {
+    if (!activeCell) return;
+    trail.set(activeCell.key, { ...activeCell, leftAt: performance.now() });
+    while (trail.size > maxTrail) trail.delete(trail.keys().next().value);
   }
 
   function schedulePaint() {
@@ -789,6 +824,7 @@ function setupPointerGrid() {
     columns = dividers(width, 480);
     rows = dividers(height, 320);
     activeCell = null;
+    trail.clear();
     schedulePaint();
   }
 
@@ -797,11 +833,15 @@ function setupPointerGrid() {
     const column = Math.floor(event.clientX / cellSize);
     const row = Math.floor(event.clientY / cellSize);
     if (activeCell?.column === column && activeCell?.row === row) return;
-    activeCell = { column, row };
+    rememberActiveCell();
+    const key = column + ":" + row;
+    trail.delete(key);
+    activeCell = { column, row, key };
     schedulePaint();
   }, { passive: true });
 
   function clearCell() {
+    rememberActiveCell();
     activeCell = null;
     schedulePaint();
   }
@@ -816,4 +856,6 @@ statsButton.hidden = false;
 statsButton.addEventListener("click", () => void run(toggleDetails));
 setInterval(updateSuggestion, 90);
 setupPointerGrid();
+window.addEventListener("resize", layoutMarquee);
+document.fonts.ready.then(layoutMarquee);
 void run(playIntroduction);

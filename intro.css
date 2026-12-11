@@ -10,7 +10,44 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   width: 100%;
   height: 100%;
   pointer-events: none;
-
+}
+/* The strip is a full-viewport layer, with the terminal painted in front. */
+.home-marquee {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--ink);
+  font: 700 var(--marquee-size, 1rem)/.92 var(--sans);
+  letter-spacing: -.09em;
+}
+[data-opening="done"] .home-marquee { visibility: visible; }
+.marquee-track {
+  display: flex;
+  width: max-content;
+  flex: none;
+  animation: marquee-roll 28s linear infinite;
+}
+.marquee-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-around;
+  gap: .22em;
+  padding-inline-end: .22em;
+  min-width: 100vw;
+  white-space: nowrap;
+}
+.marquee-dot { color: var(--acid); letter-spacing: 0; }
+@keyframes marquee-roll { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
 }
 .opening { padding-block: clamp(.5rem, 3dvh, 1.75rem); }
 .opening-stage {
@@ -384,6 +421,8 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 @media (max-width: 48rem) {
   .opening-stage {
     --portal-left: 0px;
+    --stage-height: min(45rem, calc(100dvh - clamp(.5rem, 3dvh, 1.75rem) * 2
+      - env(safe-area-inset-top) - env(safe-area-inset-bottom) - clamp(2.5rem, 9dvh, 5rem)));
     display: grid;
     grid-template-rows: clamp(8rem, 35dvh, 17rem) minmax(0, 1fr);
     gap: .65rem;
