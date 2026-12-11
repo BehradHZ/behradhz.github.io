@@ -586,6 +586,7 @@ async function toggleDetails() {
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
     for (const [node] of bioLines) node.textContent = "";
     bio.hidden = false;
+    layoutDetails();
     bio.scrollTop = 0;
     await typeDetails();
   } else {
@@ -724,10 +725,18 @@ async function run(action) {
   }
 }
 
+function layoutDetails() {
+  const body = bio.parentElement.getBoundingClientRect();
+  const portrait = slot.getBoundingClientRect();
+  const alignToPortrait = !compactLayout.matches && portrait.height >= 450;
+  bio.style.setProperty("--bio-top", alignToPortrait ? `${portrait.top - body.top}px` : ".85rem");
+  bio.style.setProperty("--bio-bottom", alignToPortrait ? `${body.bottom - portrait.bottom}px` : ".85rem");
+}
+
 function layoutMarquee() {
   const marquee = document.querySelector(".home-marquee");
   const stage = opening.getBoundingClientRect();
-  const copyEnd = copy.querySelector(".hero-micro-bottom").getBoundingClientRect().bottom;
+  const copyEnd = copy.querySelector("[data-lede]").getBoundingClientRect().bottom;
   const top = compactLayout.matches ? stage.bottom - 4 : copyEnd + 12;
   const bottom = compactLayout.matches ? window.innerHeight - 4 : stage.bottom - 5;
   const height = Math.max(0, bottom - top);
@@ -857,5 +866,6 @@ statsButton.addEventListener("click", () => void run(toggleDetails));
 setInterval(updateSuggestion, 90);
 setupPointerGrid();
 window.addEventListener("resize", layoutMarquee);
+window.addEventListener("resize", layoutDetails);
 document.fonts.ready.then(layoutMarquee);
 void run(playIntroduction);
