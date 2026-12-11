@@ -58,7 +58,7 @@ h1, h2, h3, p, figure { margin: 0; }
 }
 .masthead[data-docked] { translate: 0; transition-delay: .08s; }
 .masthead[data-docked]::before { margin-inline: 0; border-radius: 0; transition-delay: 0s; }
-.home-page:has(.opening-stage:not([data-stage="flight"], [data-stage="ready"])) .masthead {
+.home-page:has(.opening-stage:not([data-stage="ready"])) .masthead {
   visibility: hidden; translate: 0 -115%; transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
