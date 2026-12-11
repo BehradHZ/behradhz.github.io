@@ -411,7 +411,9 @@ statsButton.addEventListener("click", async () => {
 
 async function playIntroduction(replay = false) {
   replayButton.disabled = true;
-  // Only the first opening hides the rest of the page. Replay keeps its layout.
+  // The compact layout switches from a stacked terminal to the short photo scene.
+  // Reserve its height during Replay so the sections below don't jump twice.
+  if (replay && compactLayout.matches) opening.style.minHeight = `${opening.offsetHeight}px`;
   if (!replay) document.documentElement.dataset.opening = "playing";
   opening.dataset.stage = "photo";
   opening.dataset.expanded = "false";
@@ -442,6 +444,7 @@ async function playIntroduction(replay = false) {
     statsButton.hidden = false;
   } finally {
     opening.style.removeProperty("opacity");
+    opening.style.removeProperty("min-height");
     document.documentElement.dataset.opening = "done";
     replayButton.disabled = false;
   }
