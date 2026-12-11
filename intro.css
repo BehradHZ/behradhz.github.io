@@ -76,7 +76,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   overflow: hidden;
   color: transparent;
   background: var(--paper);
-  mask: url("assets/marquee-wordmark.svg") center / 100% 100% no-repeat;
+  mask: url("assets/marquee-wordmark.svg?v=3") center / 100% 100% no-repeat;
 }
 .marquee-dot {
   flex: none;
