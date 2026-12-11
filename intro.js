@@ -740,10 +740,19 @@ function layoutMarquee() {
   const top = compactLayout.matches ? stage.bottom - 4 : copyEnd + 12;
   const bottom = compactLayout.matches ? window.innerHeight - 4 : stage.bottom - 5;
   const height = Math.max(0, bottom - top);
-  marquee.style.top = `${top}px`;
-  marquee.style.height = `${height}px`;
   const maxSize = window.innerWidth * (compactLayout.matches ? .21 : .15);
-  marquee.style.setProperty("--marquee-size", `${Math.min(height * 1.06, maxSize)}px`);
+  const fontSize = Math.min(height * 1.06, maxSize);
+  marquee.style.setProperty("--marquee-size", `${fontSize}px`);
+  // Measure uppercase ink rather than the font's line box, so the band meets B exactly.
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = `700 ${fontSize}px ${getComputedStyle(marquee).fontFamily}`;
+  const metrics = measure.measureText("B");
+  const capHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+  const baseline = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+  const offset = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2 - baseline;
+  marquee.style.top = `${top + (height - capHeight) / 2}px`;
+  marquee.style.height = `${capHeight}px`;
+  marquee.style.setProperty("--marquee-baseline-offset", `${offset}px`);
 }
 
 function setupPointerGrid() {
