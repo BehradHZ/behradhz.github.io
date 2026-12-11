@@ -1,5 +1,5 @@
 html { scrollbar-gutter: stable; }
-.opening { padding-block: clamp(1.25rem, 3.2vw, 3rem) 2rem; }
+.opening { padding-block: 1rem 2rem; }
 .opening-stage {
   --motion: cubic-bezier(.65, 0, .35, 1);
   --terminal-bg: #0e1116;
