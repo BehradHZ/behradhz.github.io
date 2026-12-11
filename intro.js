@@ -67,13 +67,13 @@ function animate(duration, update) {
 const sceneTiming = "cubic-bezier(.36, 0, .2, 1)";
 const sceneAnimations = [];
 const layerLayout = [
-  { key: "sky", label: "SKY", depth: -230, wide: [.821, .35, .218, .48], narrow: [.736, .34, .43, .23] },
-  { key: "forest", label: "TREES", depth: -85, wide: [.601, .45, .211, .50], narrow: [.264, .35, .43, .23] },
-  { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.389, .55, .201, .42], narrow: [.736, .58, .43, .23] },
-  { key: "person", label: "PERSON", depth: 205, wide: [.180, .62, .202, .54], narrow: [.264, .60, .40, .28] },
+  { key: "sky", label: "SKY", depth: -230, wide: [.180, .65, .210, .48], narrow: [.24, .78, .42, .158] },
+  { key: "forest", label: "TREES", depth: -85, wide: [.397, .55, .204, .48], narrow: [.40, .59, .42, .158] },
+  { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.607, .45, .193, .41], narrow: [.60, .395, .42, .145] },
+  { key: "person", label: "PERSON", depth: 205, wide: [.817, .35, .193, .52], narrow: [.77, .20, .35, .19] },
 ];
-const layerTilt = "rotateX(-24deg) rotateY(32deg) rotateZ(18deg)";
-const packetTiming = [
+const layerTilt = "rotateZ(-17deg) rotateY(36deg) rotateX(-34deg)";
+const glyphTiming = [
   [0, 770], [120, 620], [180, 1030], [25, 830],
   [165, 790], [260, 625], [95, 925], [310, 750],
 ];
@@ -186,7 +186,7 @@ async function prepareAsciiScene() {
     const tag = document.createElement("span");
     tag.dataset.label = label;
     bounds.append(tag);
-    const slices = sliceLayer(art.canvas, key === "person" ? packetTiming.length : 6);
+    const slices = key === "person" ? [] : sliceLayer(art.canvas, 6);
     wrapper.append(art.canvas, ...slices.map(({ strip }) => strip), bounds);
     return { ...layout, ...art, wrapper, bounds, slices };
   });
@@ -308,24 +308,47 @@ function glitchRemoval({ canvas, bounds, slices }, delay) {
   ]);
 }
 
-function drawBitStream(ctx, packet, elapsed, index) {
-  const { delay, duration, fromX, fromY, toX, toY } = packet;
-  const count = 15;
-  for (let bit = count - 1; bit >= 0; bit--) {
-    const progress = (elapsed - delay - bit * 18) / (duration - (count - 1) * 18);
-    if (progress <= 0 || progress >= 1) continue;
-    const distance = progress * progress * (3 - 2 * progress);
-    const bow = Math.sin(progress * Math.PI) * (26 + index * 5);
-    const x = fromX + (toX - fromX) * distance;
-    const y = fromY + (toY - fromY) * distance - bow + (bit % 3 - 1) * 3;
-    ctx.globalAlpha = Math.min(1, progress * 9, (1 - progress) * 9);
-    ctx.fillStyle = bit % 4 === 0 ? "#ecedf0" : "#f1bd8e";
-    ctx.fillText((bit + index + Math.floor(elapsed / 90)) % 2 ? "1" : "0", x, y);
+function portraitGlyphs(person, viewport) {
+  const { canvas, lines, wrapper } = person;
+  const style = getComputedStyle(wrapper);
+  const [originX, originY] = style.transformOrigin.split(" ").map(parseFloat);
+  const transform = new DOMMatrixReadOnly(style.transform);
+  const perspective = parseFloat(getComputedStyle(scene).perspective);
+  const xRatio = parseFloat(style.width) / canvas.width;
+  const yRatio = parseFloat(style.height) / canvas.height;
+  const cellWidth = canvas.width / lines[0].length;
+  const cellHeight = canvas.height / lines.length;
+  const glyphs = [];
+
+  for (const [row, line] of lines.entries()) {
+    const band = Math.floor(row * glyphTiming.length / lines.length);
+    const [delay, duration] = glyphTiming[band];
+    const y = Math.floor(row * cellHeight);
+    const height = Math.floor((row + 1) * cellHeight) - y;
+    for (let column = 0; column < line.length; column++) {
+      if (line[column] === " ") continue;
+      const x = column * cellWidth;
+      const point = transform.transformPoint({
+        x: (x + cellWidth / 2) * xRatio - originX,
+        y: (y + height / 2) * yRatio - originY,
+      });
+      const project = perspective / (perspective - point.z);
+      glyphs.push({
+        x, y, width: cellWidth, height, band,
+        fromX: viewport.width / 2 + point.x * project,
+        fromY: viewport.height / 2 + point.y * project,
+        fromWidth: cellWidth * xRatio * project,
+        fromHeight: height * yRatio * project,
+        delay: delay + ((column * 13 + row * 7) % 103),
+        duration: duration + ((column * 5 + row * 19) % 91),
+        arrived: false,
+      });
+    }
   }
-  ctx.globalAlpha = 1;
+  return glyphs;
 }
 
-async function streamPortrait(person, transfer) {
+async function flyPortraitGlyphs(person, transfer) {
   const viewport = scene.getBoundingClientRect();
   const destination = slot.getBoundingClientRect();
   const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -333,67 +356,63 @@ async function streamPortrait(person, transfer) {
   transfer.height = Math.ceil(viewport.height * ratio);
   const ctx = transfer.getContext("2d");
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.font = '700 13px "IBM Plex Mono", monospace';
-  ctx.textAlign = "center";
 
-  const scale = Math.min(destination.width / person.canvas.width, destination.height / person.canvas.height);
-  const artWidth = person.canvas.width * scale;
+  const source = person.canvas;
+  const assembled = makeCanvas(source.width, source.height);
+  const settled = assembled.getContext("2d");
+  const scale = Math.min(destination.width / source.width, destination.height / source.height);
+  const artWidth = source.width * scale;
+  const artHeight = source.height * scale;
   const artLeft = destination.left - viewport.left + (destination.width - artWidth) / 2;
-  const artTop = destination.top - viewport.top + (destination.height - person.canvas.height * scale) / 2;
-  const packets = person.slices.map((slice, index) => {
-    const source = slice.strip.getBoundingClientRect();
-    const [delay, duration] = packetTiming[index];
-    return {
-      ...slice, delay, duration,
-      fromX: source.left + source.width / 2 - viewport.left,
-      fromY: source.top + source.height / 2 - viewport.top,
-      toX: artLeft + artWidth / 2,
-      toY: artTop + (slice.top + slice.height / 2) * scale,
-    };
-  });
+  const artTop = destination.top - viewport.top + (destination.height - artHeight) / 2;
+  const glyphs = portraitGlyphs(person, viewport);
+  const length = Math.max(...glyphs.map(({ delay, duration }) => delay + duration)) + 25;
 
-  for (const { strip } of packets) strip.style.opacity = "1";
-  const length = Math.max(...packets.map(({ delay, duration }) => delay + duration)) + 125;
-  try {
-    await Promise.all([
-      sceneMotion(person.canvas, [{ opacity: 0 }, { opacity: 0 }], length),
-      animate(length, (progress) => {
-        const elapsed = progress * length;
-        ctx.clearRect(0, 0, viewport.width, viewport.height);
-        packets.forEach((packet, index) => {
-          const { strip, top, height, delay, duration } = packet;
-          if (elapsed < delay) return;
-          if (strip.style.opacity !== "0") strip.style.opacity = "0";
-          drawBitStream(ctx, packet, elapsed, index);
-          const assembled = Math.min(1, (elapsed - delay - duration + 85) / 125);
-          if (assembled <= 0) return;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(artLeft, artTop + top * scale, artWidth * assembled, height * scale);
-          ctx.clip();
-          ctx.drawImage(strip, artLeft, artTop + top * scale, artWidth, height * scale);
-          ctx.restore();
-        });
-      }),
-    ]);
-  } finally {
-    for (const { strip } of packets) strip.style.removeProperty("opacity");
-  }
+  await Promise.all([
+    sceneMotion(source, [{ opacity: 1 }, { opacity: 0 }], 105),
+    animate(length, (progress) => {
+      const elapsed = progress * length;
+      ctx.clearRect(0, 0, viewport.width, viewport.height);
+      for (const glyph of glyphs) {
+        if (glyph.arrived) continue;
+        const { x, y, width, height, band, delay, duration, fromX, fromY, fromWidth, fromHeight } = glyph;
+        const t = Math.max(0, (elapsed - delay) / duration);
+        if (t >= 1) {
+          settled.drawImage(source, x, y, width, height, x, y, width, height);
+          glyph.arrived = true;
+          continue;
+        }
+        const move = t * t * (3 - 2 * t);
+        const arc = Math.sin(t * Math.PI);
+        const destX = artLeft + (x + width / 2) * scale;
+        const destY = artTop + (y + height / 2) * scale;
+        const drawX = fromX + (destX - fromX) * move - arc * (20 + band * 5);
+        const drawY = fromY + (destY - fromY) * move - arc * (26 - band * 5);
+        const drawWidth = fromWidth + (width * scale - fromWidth) * move + arc * 1.4;
+        const drawHeight = fromHeight + (height * scale - fromHeight) * move + arc * 2;
+        ctx.globalAlpha = t === 0 ? Math.min(1, elapsed / 90) : 1;
+        ctx.drawImage(source, x, y, width, height, drawX - drawWidth / 2, drawY - drawHeight / 2, drawWidth, drawHeight);
+      }
+      ctx.globalAlpha = 1;
+      ctx.drawImage(assembled, artLeft, artTop, artWidth, artHeight);
+    }),
+  ]);
 }
 
 async function landPortrait(person, transfer) {
   opening.dataset.stage = "flight";
   terminal.classList.add("is-present");
   await Promise.all([
-    streamPortrait(person, transfer),
+    flyPortraitGlyphs(person, transfer),
     sceneMotion(person.bounds, [{ opacity: 1 }, { opacity: 0 }], 245),
     sceneMotion(terminal, [
-      { opacity: 0, translate: "0", clipPath: "inset(47% -10px 49% -10px)", offset: 0 },
-      { opacity: .72, translate: "3px 0", clipPath: "inset(47% -10px 46% -10px)", offset: .17 },
-      { opacity: .83, translate: "-4px 0", clipPath: "inset(24% -10px 31% -10px)", offset: .33 },
-      { opacity: 1, translate: "1px 0", clipPath: "inset(8% -10px 10% -10px)", offset: .58 },
-      { opacity: 1, translate: "0", clipPath: "inset(-10px)", offset: 1 },
-    ], 390, { delay: 155, easing: "linear" }),
+      { opacity: 0, translate: "0", clipPath: "inset(48% -14px 48% -14px)", offset: 0 },
+      { opacity: .9, translate: "-10px 0", clipPath: "inset(13% -14px 72% -14px)", offset: .12, easing: "steps(1, end)" },
+      { opacity: 1, translate: "8px 0", clipPath: "inset(66% -14px 16% -14px)", offset: .27, easing: "steps(1, end)" },
+      { opacity: .5, translate: "-5px 0", clipPath: "inset(29% -14px 38% -14px)", offset: .39, easing: "steps(1, end)" },
+      { opacity: 1, translate: "3px 0", clipPath: "inset(7% -14px 10% -14px)", offset: .51 },
+      { opacity: 1, translate: "0", clipPath: "inset(-12px)", offset: 1 },
+    ], 480, { delay: 95, easing: "linear" }),
   ]);
 }
 
