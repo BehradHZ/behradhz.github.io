@@ -47,6 +47,15 @@ html { scrollbar-gutter: stable; }
 [data-stage="flight"] .intro-scene { background: transparent; pointer-events: none; }
 [data-stage="ready"] .intro-scene { visibility: hidden; }
 .ascii-segment { position: absolute; opacity: 0; }
+.ascii-segment .ascii-slice { left: 0; bottom: auto; opacity: 0; }
+[data-stage="glitch"] .ascii-slice {
+  filter: drop-shadow(2px 0 #f1bd8e) drop-shadow(-2px 0 #7b9bca);
+}
+.ascii-transfer {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  visibility: hidden; pointer-events: none;
+}
+[data-stage="flight"] .ascii-transfer { visibility: visible; }
 .ascii-bounds {
   position: absolute; inset: 0; opacity: 0;
   outline: 1px solid currentColor; color: var(--muted);

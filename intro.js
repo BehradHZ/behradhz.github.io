@@ -67,12 +67,16 @@ function animate(duration, update) {
 const sceneTiming = "cubic-bezier(.36, 0, .2, 1)";
 const sceneAnimations = [];
 const layerLayout = [
-  { key: "sky", label: "SKY", depth: -230, wide: [.85, .32, .25, .48], narrow: [.745, .31, .43, .23] },
-  { key: "forest", label: "TREES", depth: -85, wide: [.59, .45, .245, .50], narrow: [.255, .35, .43, .23] },
-  { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.35, .58, .205, .42], narrow: [.745, .60, .43, .23] },
-  { key: "person", label: "PERSON", depth: 205, wide: [.135, .65, .205, .54], narrow: [.255, .63, .40, .28] },
+  { key: "sky", label: "SKY", depth: -230, wide: [.821, .35, .218, .48], narrow: [.736, .34, .43, .23] },
+  { key: "forest", label: "TREES", depth: -85, wide: [.601, .45, .211, .50], narrow: [.264, .37, .43, .23] },
+  { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.389, .55, .201, .42], narrow: [.736, .58, .43, .23] },
+  { key: "person", label: "PERSON", depth: 205, wide: [.180, .62, .202, .54], narrow: [.264, .60, .40, .28] },
 ];
-const layerTilt = "rotateX(-24deg) rotateY(-32deg) rotateZ(-18deg)";
+const layerTilt = "rotateX(-24deg) rotateY(32deg) rotateZ(18deg)";
+const packetTiming = [
+  [0, 770], [120, 620], [180, 1030], [25, 830],
+  [165, 790], [260, 625], [95, 925], [310, 750],
+];
 
 function sceneMotion(element, frames, duration, options = {}) {
   const animation = element.animate(frames, {
@@ -139,6 +143,19 @@ function renderAsciiLayer({ text, rgb }, columns, rows, crop) {
   return { canvas, left, top, right, bottom, lines: lines.slice(top, bottom).map((line) => line.slice(left, right)) };
 }
 
+function sliceLayer(canvas, count) {
+  return Array.from({ length: count }, (_, index) => {
+    const top = Math.floor(index * canvas.height / count);
+    const height = Math.floor((index + 1) * canvas.height / count) - top;
+    const strip = makeCanvas(canvas.width, height);
+    strip.className = "ascii-slice";
+    strip.style.top = `${100 * top / canvas.height}%`;
+    strip.style.height = `${100 * height / canvas.height}%`;
+    strip.getContext("2d").drawImage(canvas, 0, top, canvas.width, height, 0, 0, canvas.width, height);
+    return { strip, top, height };
+  });
+}
+
 async function prepareAsciiScene() {
   const response = await fetch("assets/intro-ascii.json");
   if (!response.ok) throw new Error("ASCII scene unavailable");
@@ -169,8 +186,9 @@ async function prepareAsciiScene() {
     const tag = document.createElement("span");
     tag.dataset.label = label;
     bounds.append(tag);
-    wrapper.append(art.canvas, bounds);
-    return { ...layout, ...art, wrapper, bounds };
+    const slices = sliceLayer(art.canvas, key === "person" ? packetTiming.length : 6);
+    wrapper.append(art.canvas, ...slices.map(({ strip }) => strip), bounds);
+    return { ...layout, ...art, wrapper, bounds, slices };
   });
   stack.append(...segments.map(({ wrapper }) => wrapper));
 
@@ -182,7 +200,11 @@ async function prepareAsciiScene() {
   slot.prepend(portrait);
   finalCode.textContent = person.lines.join("\n");
   finalCode.classList.add("is-selection-layer", "is-person-code");
-  return { full, segments, person };
+  const transfer = makeCanvas(1, 1);
+  transfer.className = "ascii-transfer";
+  transfer.setAttribute("aria-hidden", "true");
+  scene.append(transfer);
+  return { full, segments, person, transfer };
 }
 
 const artReady = prepareAsciiScene().catch(() => {
@@ -240,8 +262,6 @@ function placeLayers(segments, viewport, width) {
     label.style.scale = String(1 / (projection * scale));
     wrapper.style.removeProperty("transform");
     segment.pose = layerPose(x, y, z, scale, layerTilt, segment.anchor);
-    segment.frameWidth = boxWidth;
-    segment.frameHeight = boxHeight;
   }
 }
 
@@ -260,36 +280,112 @@ async function scanPhoto() {
   ]);
 }
 
-function glitchRemoval({ wrapper, bounds }, delay) {
+function glitchRemoval({ canvas, bounds, slices }, delay) {
+  const parts = slices.map(({ strip }, index) => {
+    const direction = index % 2 ? -1 : 1;
+    const travel = direction * (16 + index * 3);
+    return sceneMotion(strip, [
+      { opacity: 0, translate: "0", offset: 0 },
+      { opacity: 1, translate: `${travel}% 0`, offset: .19 },
+      { opacity: 1, translate: `${-travel * .65}% 0`, offset: .40 },
+      { opacity: index % 2 ? .2 : .95, translate: `${travel * 1.2}% 0`, offset: .62 },
+      { opacity: index % 2 ? .95 : 0, translate: `${travel * 1.65}% 0`, offset: .78 },
+      { opacity: 0, translate: `${travel * 1.9}% 0`, offset: 1 },
+    ].map((frame) => ({ ...frame, easing: "steps(1, end)" })), 460, {
+      delay: delay + index * 19, easing: "linear", fill: "forwards",
+    });
+  });
+  const dropout = [{ opacity: 1 }, { opacity: 0 }];
   return Promise.all([
-    sceneMotion(bounds.firstElementChild, [{ opacity: 1 }, { opacity: 0 }], 150,
-      { delay: delay + 70, fill: "forwards" }),
-    sceneMotion(wrapper, [
-      { opacity: 1, translate: "0", clipPath: "inset(-35% -12% -3% -12%)", offset: 0 },
-      { opacity: 1, translate: "3px 0", clipPath: "inset(-35% -12% -3% -12%)", offset: .18 },
-      { opacity: .83, translate: "-5px 0", clipPath: "inset(8% -12% -3% -12%)", offset: .34 },
-      { opacity: .54, translate: "2px 0", clipPath: "inset(44% -12% -3% -12%)", offset: .56 },
-      { opacity: .22, translate: "0", clipPath: "inset(73% -12% -3% -12%)", offset: .77 },
-      { opacity: 0, translate: "0", clipPath: "inset(100% -12% 0 -12%)", offset: 1 },
-    ], 420, { delay, fill: "forwards", easing: "linear" }),
+    ...parts,
+    sceneMotion(canvas, dropout, 125, { delay, easing: "steps(1, end)", fill: "forwards" }),
+    sceneMotion(bounds, [
+      { opacity: 1, offset: 0 }, { opacity: .14, offset: .34 },
+      { opacity: .7, offset: .63 }, { opacity: 0, offset: 1 },
+    ].map((frame) => ({ ...frame, easing: "steps(1, end)" })), 230, {
+      delay, easing: "linear", fill: "forwards",
+    }),
   ]);
 }
 
-async function landPortrait(person) {
-  opening.dataset.stage = "flight";
-  // Layout the destination now so the animated glyphs meet the exact final canvas.
+function drawBitStream(ctx, packet, elapsed, index) {
+  const { delay, duration, fromX, fromY, toX, toY } = packet;
+  const count = 15;
+  for (let bit = count - 1; bit >= 0; bit--) {
+    const progress = (elapsed - delay - bit * 18) / (duration - (count - 1) * 18);
+    if (progress <= 0 || progress >= 1) continue;
+    const distance = progress * progress * (3 - 2 * progress);
+    const bow = Math.sin(progress * Math.PI) * (26 + index * 5);
+    const x = fromX + (toX - fromX) * distance;
+    const y = fromY + (toY - fromY) * distance - bow + (bit % 3 - 1) * 3;
+    ctx.globalAlpha = Math.min(1, progress * 9, (1 - progress) * 9);
+    ctx.fillStyle = bit % 4 === 0 ? "#ecedf0" : "#f1bd8e";
+    ctx.fillText((bit + index + Math.floor(elapsed / 90)) % 2 ? "1" : "0", x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+async function streamPortrait(person, transfer) {
   const viewport = scene.getBoundingClientRect();
   const destination = slot.getBoundingClientRect();
-  const scale = Math.min(destination.width / person.frameWidth, destination.height / person.frameHeight);
-  const x = destination.left + destination.width / 2 - (viewport.left + viewport.width / 2);
-  const y = destination.top + destination.height / 2 - (viewport.top + viewport.height / 2);
-  const upright = "rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
+  const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  transfer.width = Math.ceil(viewport.width * ratio);
+  transfer.height = Math.ceil(viewport.height * ratio);
+  const ctx = transfer.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.font = '700 13px "IBM Plex Mono", monospace';
+  ctx.textAlign = "center";
+
+  const scale = Math.min(destination.width / person.canvas.width, destination.height / person.canvas.height);
+  const artWidth = person.canvas.width * scale;
+  const artLeft = destination.left - viewport.left + (destination.width - artWidth) / 2;
+  const artTop = destination.top - viewport.top + (destination.height - person.canvas.height * scale) / 2;
+  const packets = person.slices.map((slice, index) => {
+    const source = slice.strip.getBoundingClientRect();
+    const [delay, duration] = packetTiming[index];
+    return {
+      ...slice, delay, duration,
+      fromX: source.left + source.width / 2 - viewport.left,
+      fromY: source.top + source.height / 2 - viewport.top,
+      toX: artLeft + artWidth / 2,
+      toY: artTop + (slice.top + slice.height / 2) * scale,
+    };
+  });
+
+  for (const { strip } of packets) strip.style.opacity = "1";
+  const length = Math.max(...packets.map(({ delay, duration }) => delay + duration)) + 125;
+  try {
+    await Promise.all([
+      sceneMotion(person.canvas, [{ opacity: 0 }, { opacity: 0 }], length),
+      animate(length, (progress) => {
+        const elapsed = progress * length;
+        ctx.clearRect(0, 0, viewport.width, viewport.height);
+        packets.forEach((packet, index) => {
+          const { strip, top, height, delay, duration } = packet;
+          if (elapsed < delay) return;
+          if (strip.style.opacity !== "0") strip.style.opacity = "0";
+          drawBitStream(ctx, packet, elapsed, index);
+          const assembled = Math.min(1, (elapsed - delay - duration + 85) / 125);
+          if (assembled <= 0) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(artLeft, artTop + top * scale, artWidth * assembled, height * scale);
+          ctx.clip();
+          ctx.drawImage(strip, artLeft, artTop + top * scale, artWidth, height * scale);
+          ctx.restore();
+        });
+      }),
+    ]);
+  } finally {
+    for (const { strip } of packets) strip.style.removeProperty("opacity");
+  }
+}
+
+async function landPortrait(person, transfer) {
+  opening.dataset.stage = "flight";
   terminal.classList.add("is-present");
   await Promise.all([
-    sceneMotion(person.wrapper, [
-      { transform: person.pose },
-      { transform: layerPose(x, y, 0, scale, upright, person.anchor) },
-    ], 1120),
+    streamPortrait(person, transfer),
     sceneMotion(person.bounds, [{ opacity: 1 }, { opacity: 0 }], 245),
     sceneMotion(terminal, [
       { opacity: 0, translate: "0", clipPath: "inset(47% -10px 49% -10px)", offset: 0 },
@@ -301,7 +397,7 @@ async function landPortrait(person) {
   ]);
 }
 
-async function separateLayers({ full, segments, person }) {
+async function separateLayers({ full, segments, person, transfer }) {
   const viewport = scene.getBoundingClientRect();
   const image = plane.getBoundingClientRect();
   const width = Math.min(viewport.width * .76, viewport.height * 1.24, 1060);
@@ -333,7 +429,7 @@ async function separateLayers({ full, segments, person }) {
   if (reducedMotion.matches) return;
   opening.dataset.stage = "glitch";
   await Promise.all(segments.filter((segment) => segment !== person).map((segment, i) => glitchRemoval(segment, i * 105)));
-  if (!reducedMotion.matches) await landPortrait(person);
+  if (!reducedMotion.matches) await landPortrait(person, transfer);
 }
 
 const fragments = "⟐+%#/-=01*";
