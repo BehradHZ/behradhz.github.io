@@ -15,8 +15,6 @@ const statsButton = opening.querySelector(".full-stat");
 const bio = opening.querySelector(".terminal-bio");
 const copy = opening.querySelector(".opening-copy");
 const copyLines = [...copy.querySelectorAll("[data-headline], [data-lede]")].map((node) => [node, node.textContent]);
-const notes = opening.querySelector(".portrait-notes");
-const noteLines = [...notes.querySelectorAll("[data-note-text]")].map((node) => [node, node.textContent]);
 const rebusPieces = new Map(copyLines.map(([line]) => {
   let offset = 0;
   let start = 0;
@@ -494,7 +492,14 @@ async function revealTerminal(portrait, morph) {
   const bounds = portrait?.canvas.getBoundingClientRect();
   const frame = reducedMotion.matches ? Promise.resolve() : glitchIn(terminal);
   if (morph) {
-    await Promise.all([frame, settlePortrait(morph, portrait, bounds)]);
+    await Promise.all([
+      frame,
+      settlePortrait(morph, portrait, bounds),
+      sceneMotion(morph.layer, [
+        { filter: "grayscale(0) brightness(1)" },
+        { filter: "grayscale(1) brightness(2)" },
+      ], 1150),
+    ]);
     morph.layer.remove();
   } else {
     await frame;
@@ -535,9 +540,7 @@ statsButton.addEventListener("click", async () => {
     opening.dataset.liquid = "false";
     await animate(460, (progress) => {
       for (const [node, text] of copyLines) renderRebus(node, text, Math.ceil(text.length * (1 - progress)));
-      for (const [node, text] of noteLines) node.textContent = text.slice(0, Math.ceil(text.length * (1 - progress)));
     });
-    notes.classList.add("is-cleared");
     copy.classList.remove("is-visible");
     opening.dataset.expanded = "true";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
@@ -556,10 +559,7 @@ statsButton.addEventListener("click", async () => {
     bio.hidden = true;
     opening.dataset.expanded = "false";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
-    notes.classList.remove("is-cleared");
-    await Promise.all([revealCopy(), animate(460, (progress) => {
-      for (const [node, text] of noteLines) node.textContent = text.slice(0, Math.floor(text.length * progress));
-    })]);
+    await revealCopy();
   }
   toggling = false;
   replayButton.disabled = false;
@@ -576,8 +576,6 @@ async function playIntroduction(replay = false) {
   opening.dataset.expanded = "false";
   opening.dataset.copyDone = "false";
   opening.dataset.liquid = "false";
-  notes.classList.remove("is-cleared");
-  for (const [node, text] of noteLines) node.textContent = text;
   copy.classList.remove("is-visible");
   terminal.classList.remove("is-present");
   bio.hidden = true;
