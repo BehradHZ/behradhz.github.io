@@ -10,12 +10,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   width: 100%;
   height: 100%;
   pointer-events: none;
-  background-image:
-    repeating-linear-gradient(90deg, #ffffff0b 0 1px, transparent 1px calc(var(--grid-cell) * 8)),
-    repeating-linear-gradient(180deg, #ffffff0b 0 1px, transparent 1px calc(var(--grid-cell) * 8)),
-    repeating-linear-gradient(90deg, #ffffff04 0 1px, transparent 1px var(--grid-cell)),
-    repeating-linear-gradient(180deg, #ffffff04 0 1px, transparent 1px var(--grid-cell));
-  background-position: left top;
+
 }
 .opening { padding-block: clamp(.5rem, 3dvh, 1.75rem); }
 .opening-stage {

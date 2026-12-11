@@ -727,27 +727,56 @@ function setupPointerGrid() {
   const context = grid.getContext("2d");
   if (!context) return;
   const cellSize = parseFloat(getComputedStyle(grid).getPropertyValue("--grid-cell"));
-  const cells = new Map();
-  const lifetime = 720;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--acid").trim();
   let frame = 0;
   let width, height;
-  let lastCell = "";
+  let columns = [], rows = [];
+  let activeCell = null;
 
-  function paint(time) {
+  function dividers(size, preferredSpacing) {
+    const count = Math.max(2, Math.round(size / preferredSpacing));
+    return Array.from({ length: count - 1 }, (_, index) =>
+      Math.round(size * (index + 1) / count) + .5);
+  }
+
+  function paint() {
     frame = 0;
     context.clearRect(0, 0, width, height);
-    for (const [key, cell] of cells) {
-      const remaining = reducedMotion.matches ? 1 : 1 - (time - cell.time) / lifetime;
-      if (remaining <= 0) {
-        cells.delete(key);
-        continue;
-      }
-      context.globalAlpha = cell.opacity * Math.min(1, remaining);
-      context.fillStyle = cell.color;
-      context.fillRect(cell.column * cellSize + 1, cell.row * cellSize + 1, cellSize - 1, cellSize - 1);
+    context.strokeStyle = "#ffffff15";
+    context.lineWidth = 1;
+    context.beginPath();
+    for (const x of columns) {
+      context.moveTo(x, 0);
+      context.lineTo(x, height);
     }
-    context.globalAlpha = 1;
-    if (cells.size && !reducedMotion.matches) frame = requestAnimationFrame(paint);
+    for (const y of rows) {
+      context.moveTo(0, y);
+      context.lineTo(width, y);
+    }
+    context.stroke();
+
+    // Leave a small break around each registration cross.
+    context.strokeStyle = "#ffffff42";
+    context.beginPath();
+    for (const x of columns) {
+      for (const y of rows) {
+        context.clearRect(x - 16, y - 16, 32, 32);
+        context.moveTo(x - 7, y);
+        context.lineTo(x + 7, y);
+        context.moveTo(x, y - 7);
+        context.lineTo(x, y + 7);
+      }
+    }
+    context.stroke();
+
+    if (activeCell) {
+      context.fillStyle = accent;
+      context.fillRect(activeCell.column * cellSize, activeCell.row * cellSize, cellSize, cellSize);
+    }
+  }
+
+  function schedulePaint() {
+    if (!frame) frame = requestAnimationFrame(paint);
   }
 
   function resize() {
@@ -757,38 +786,28 @@ function setupPointerGrid() {
     grid.width = Math.round(width * scale);
     grid.height = Math.round(height * scale);
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    cells.clear();
-    lastCell = "";
-  }
-
-  function colorCell(column, row, time, opacity, color) {
-    cells.set(column + ":" + row, { column, row, time, opacity, color });
+    columns = dividers(width, 480);
+    rows = dividers(height, 320);
+    activeCell = null;
+    schedulePaint();
   }
 
   document.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
     const column = Math.floor(event.clientX / cellSize);
     const row = Math.floor(event.clientY / cellSize);
-    const key = column + ":" + row;
-    if (key === lastCell) return;
-    lastCell = key;
-    const time = performance.now();
-    if (reducedMotion.matches) cells.clear();
-    colorCell(column, row, time, .48, "#e5af7e");
-    if (!reducedMotion.matches) {
-      const offset = (column + row) % 2 ? 1 : -1;
-      colorCell(column + offset, row, time, .16, "#ab8cd2");
-      colorCell(column, row - offset, time, .11, "#e5af7e");
-    }
-    if (!frame) frame = requestAnimationFrame(paint);
+    if (activeCell?.column === column && activeCell?.row === row) return;
+    activeCell = { column, row };
+    schedulePaint();
   }, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => {
-    lastCell = "";
-    if (reducedMotion.matches) {
-      cells.clear();
-      context.clearRect(0, 0, width, height);
-    }
-  });
+
+  function clearCell() {
+    activeCell = null;
+    schedulePaint();
+  }
+
+  document.documentElement.addEventListener("pointerleave", clearCell);
+  window.addEventListener("blur", clearCell);
   window.addEventListener("resize", resize);
   resize();
 }
