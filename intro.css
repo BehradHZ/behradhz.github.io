@@ -25,8 +25,8 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   pointer-events: none;
   color: var(--paper);
   font: 700 var(--marquee-size, 1rem)/1 var(--sans);
-  text-transform: uppercase;
-  letter-spacing: -.09em;
+  text-transform: none;
+  letter-spacing: 0;
 }
 [data-opening="done"] .home-marquee { visibility: visible; }
 .home-marquee::before {
@@ -67,11 +67,17 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   min-width: 100vw;
   white-space: nowrap;
 }
-.marquee-group > span:not(.marquee-dot) { transform: translateY(var(--marquee-baseline-offset, 0px)); }
+.marquee-entry, .marquee-track, .marquee-group { height: 100%; }
+.marquee-group > span:not(.marquee-dot) {
+  display: block;
+  flex: none;
+  height: 100%;
+}
+.marquee-group svg { display: block; width: auto; height: 100%; overflow: hidden; }
 .marquee-dot {
   flex: none;
-  width: .18em;
-  height: .18em;
+  width: .23em;
+  height: .23em;
   background: var(--paper);
 }
 @keyframes marquee-background-enter { to { transform: scaleX(1); } }
@@ -421,3 +427,29 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   [data-liquid="true"] .opening-copy > p { background: none; color: var(--ink); }
 }
 [data-stage="glitch"] .intro-scene { background: transparent; pointer-events: none; }
+
+/* A compact, functional index rather than decorative terminal annotations. */
+.opening-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1.15rem;
+  align-items: baseline;
+  max-width: 100%;
+  width: max-content;
+  padding-top: .65rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 24%, transparent);
+  font: 400 clamp(.68rem, 1vw, .84rem)/1.4 var(--mono);
+  visibility: hidden;
+}
+[data-opening="done"] .opening-copy.is-visible .opening-index { visibility: visible; }
+.opening-index a { display: inline-flex; gap: .35em; align-items: baseline; color: var(--ink); }
+.opening-index a span { color: var(--acid); }
+.opening-index a:is(:hover, :focus-visible) { color: var(--acid); }
+.opening-index a > span:last-child { transition: transform .18s ease; }
+.opening-index a:hover > span:last-child { transform: translate(.12em, -.12em); }
+@media (max-width: 48rem) {
+  .opening-index { gap: .3rem .85rem; padding-top: .35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-index a > span:last-child { transition: none; }
+}

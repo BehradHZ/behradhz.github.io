@@ -733,26 +733,61 @@ function layoutDetails() {
   bio.style.setProperty("--bio-bottom", alignToPortrait ? `${body.bottom - portrait.bottom}px` : ".85rem");
 }
 
+// Normalize the ink bounds of every mixed-case glyph, not its font line box.
+// SVG keeps the wordmark sharp at any strip height and preserves the letterforms.
+function renderMarqueeWordmark(marquee) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const measure = document.createElement("canvas").getContext("2d");
+  if (!measure) return;
+  const family = getComputedStyle(marquee).fontFamily;
+  measure.font = `700 100px ${family}`;
+  measure.textBaseline = "alphabetic";
+  const word = "BehradHZ";
+  const height = 100;
+  const gap = 4;
+  const svg = document.createElementNS(namespace, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  let x = 0;
+  for (const letter of word) {
+    const m = measure.measureText(letter);
+    const inkHeight = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    if (!(inkHeight > 0 && inkWidth > 0)) return;
+    const glyph = document.createElementNS(namespace, "text");
+    glyph.setAttribute("x", String(m.actualBoundingBoxLeft));
+    glyph.setAttribute("y", String(m.actualBoundingBoxAscent));
+    glyph.setAttribute("font-family", family);
+    glyph.setAttribute("font-size", "100");
+    glyph.setAttribute("font-weight", "700");
+    glyph.setAttribute("fill", "currentColor");
+    glyph.setAttribute("transform", `translate(${x} 0) scale(1 ${height / inkHeight})`);
+    glyph.textContent = letter;
+    svg.append(glyph);
+    x += inkWidth + gap;
+  }
+  const width = x - gap;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("width", String(width));
+  svg.setAttribute("height", String(height));
+  for (const item of marquee.querySelectorAll(".marquee-group > span:not(.marquee-dot)")) {
+    item.replaceChildren(svg.cloneNode(true));
+  }
+}
+
 function layoutMarquee() {
   const marquee = document.querySelector(".home-marquee");
   const stage = opening.getBoundingClientRect();
-  const copyEnd = copy.querySelector("[data-lede]").getBoundingClientRect().bottom;
+  const index = copy.querySelector(".opening-index");
+  const copyEnd = (index || copy.querySelector("[data-lede]")).getBoundingClientRect().bottom;
   const top = compactLayout.matches ? stage.bottom - 4 : copyEnd + 12;
   const bottom = compactLayout.matches ? window.innerHeight - 4 : stage.bottom - 5;
-  const height = Math.max(0, bottom - top);
-  const maxSize = window.innerWidth * (compactLayout.matches ? .21 : .15);
-  const fontSize = Math.min(height * 1.06, maxSize);
-  marquee.style.setProperty("--marquee-size", `${fontSize}px`);
-  // Measure uppercase ink rather than the font's line box, so the band meets B exactly.
-  const measure = document.createElement("canvas").getContext("2d");
-  measure.font = `700 ${fontSize}px ${getComputedStyle(marquee).fontFamily}`;
-  const metrics = measure.measureText("B");
-  const capHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-  const baseline = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
-  const offset = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2 - baseline;
-  marquee.style.top = `${top + (height - capHeight) / 2}px`;
-  marquee.style.height = `${capHeight}px`;
-  marquee.style.setProperty("--marquee-baseline-offset", `${offset}px`);
+  const available = Math.max(0, bottom - top);
+  const height = Math.min(available * .76, window.innerWidth * (compactLayout.matches ? .15 : .108));
+  marquee.style.setProperty("--marquee-size", `${height}px`);
+  marquee.style.top = `${top + (available - height) / 2}px`;
+  marquee.style.height = `${height}px`;
+  renderMarqueeWordmark(marquee);
 }
 
 function setupPointerGrid() {
