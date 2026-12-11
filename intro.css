@@ -23,7 +23,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  color: var(--ink);
+  color: var(--paper);
   font: 700 var(--marquee-size, 1rem)/.92 var(--sans);
   letter-spacing: -.09em;
 }
