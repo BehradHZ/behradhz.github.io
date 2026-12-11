@@ -67,11 +67,12 @@ function animate(duration, update) {
 const sceneTiming = "cubic-bezier(.36, 0, .2, 1)";
 const sceneAnimations = [];
 const layerLayout = [
-  { key: "sky", label: "SKY", x: .30, y: -.22, z: -64 },
-  { key: "forest", label: "TREES", x: .11, y: -.08, z: -12 },
-  { key: "guardrail", label: "GUARDRAIL", x: .04, y: .04, z: 31 },
-  { key: "person", label: "PERSON", x: -.27, y: .16, z: 85 },
+  { key: "sky", label: "SKY", depth: -230, wide: [.85, .32, .25, .48], narrow: [.745, .31, .43, .23] },
+  { key: "forest", label: "TREES", depth: -85, wide: [.59, .45, .245, .50], narrow: [.255, .35, .43, .23] },
+  { key: "guardrail", label: "GUARDRAIL", depth: 70, wide: [.35, .58, .205, .42], narrow: [.745, .60, .43, .23] },
+  { key: "person", label: "PERSON", depth: 205, wide: [.135, .65, .205, .54], narrow: [.255, .63, .40, .28] },
 ];
+const layerTilt = "rotateX(-24deg) rotateY(-32deg) rotateZ(-18deg)";
 
 function sceneMotion(element, frames, duration, options = {}) {
   const animation = element.animate(frames, {
@@ -126,7 +127,10 @@ function renderAsciiLayer({ text, rgb }, columns, rows, crop) {
       const glyph = lines[y][x];
       if (glyph === " ") continue;
       // The packed asset stores one RGB triplet for each non-space cell, in reading order.
-      const channel = () => Math.round(colors.charCodeAt(offset++) * .87 + 30);
+      const channel = () => {
+        const color = colors.charCodeAt(offset++);
+        return Math.round(crop ? color * .8 + 50 : color * .87 + 30);
+      };
       ctx.fillStyle = `rgb(${channel()} ${channel()} ${channel()})`;
       ctx.fillText(glyph, (x - left + .5) * cellWidth, (y - top + .8) * cellHeight);
     }
@@ -188,39 +192,57 @@ const artReady = prepareAsciiScene().catch(() => {
   return null;
 });
 
-function stackPose(x, y, scale, tilt = "") {
-  return `translate(-50%, -50%) translate(${x}px, ${y}px) ${tilt} scale(${scale})`;
+function layerPose(x, y, z, scale, tilt = "", anchor = { x: 0, y: 0 }) {
+  return `translate3d(${x}px, ${y}px, ${z}px) ${tilt} scale(${scale}) translate(${anchor.x}px, ${anchor.y}px)`;
 }
 
-function fitLayerStack(viewport, segments, width) {
-  const tilt = "rotateX(23deg) rotateY(-27deg) rotateZ(-12deg)";
-  let x = 0;
-  let y = 0;
-  let scale = 1;
+function placeLayers(segments, viewport, width) {
+  const viewCenterX = viewport.left + viewport.width / 2;
+  const viewCenterY = viewport.top + viewport.height / 2;
+  const narrow = viewport.width / viewport.height < 1.15;
+  const perspective = parseFloat(getComputedStyle(scene).perspective);
+
   for (const segment of segments) {
-    const separation = `translate3d(${width * segment.x}px, ${width * segment.y}px, ${segment.z}px)`;
-    segment.wrapper.style.setProperty("--separated", separation);
-    segment.wrapper.style.transform = separation;
+    const { wrapper, bounds, depth } = segment;
+    const label = bounds.firstElementChild;
+    const [centerX, centerY, maxWidth, maxHeight] = narrow ? segment.narrow : segment.wide;
+    const targetX = viewport.left + centerX * viewport.width;
+    const targetY = viewport.top + centerY * viewport.height;
+    const height = width / 2;
+    const boxWidth = parseFloat(wrapper.style.width) * width / 100;
+    const boxHeight = parseFloat(wrapper.style.height) * height / 100;
+    const originX = width / 2 - parseFloat(wrapper.style.left) * width / 100;
+    const originY = height / 2 - parseFloat(wrapper.style.top) * height / 100;
+    // All four layers initially rotate about the center of the uncut image.
+    wrapper.style.transformOrigin = `${originX}px ${originY}px`;
+    segment.anchor = { x: originX - boxWidth / 2, y: originY - boxHeight / 2 };
+
+    const z = depth * Math.min(1, width / 720);
+    const projection = perspective / (perspective - z);
+    let x = (targetX - viewCenterX) / projection;
+    let y = (targetY - viewCenterY) / projection;
+    let scale = Math.min(maxWidth * viewport.width / boxWidth, maxHeight * viewport.height / boxHeight) / projection;
+
+    // Fit the tilted glyph box and its label together inside its allotted space.
+    for (let pass = 0; pass < 3; pass++) {
+      wrapper.style.transform = layerPose(x, y, z, scale, layerTilt, segment.anchor);
+      label.style.scale = String(1 / (projection * scale));
+      const glyphRect = bounds.getBoundingClientRect();
+      const labelRect = label.getBoundingClientRect();
+      const left = Math.min(glyphRect.left, labelRect.left);
+      const right = Math.max(glyphRect.right, labelRect.right);
+      const top = Math.min(glyphRect.top, labelRect.top);
+      const bottom = Math.max(glyphRect.bottom, labelRect.bottom);
+      scale *= Math.min(maxWidth * viewport.width / (right - left), maxHeight * viewport.height / (bottom - top));
+      x += (targetX - (left + right) / 2) / projection;
+      y += (targetY - (top + bottom) / 2) / projection;
+    }
+    label.style.scale = String(1 / (projection * scale));
+    wrapper.style.removeProperty("transform");
+    segment.pose = layerPose(x, y, z, scale, layerTilt, segment.anchor);
+    segment.frameWidth = boxWidth;
+    segment.frameHeight = boxHeight;
   }
-  // Measure the projected frame and its labels while the stack is still hidden.
-  for (let pass = 0; pass < 2; pass++) {
-    stack.style.transform = stackPose(x, y, scale, tilt);
-    const rects = segments.flatMap(({ bounds }) => [
-      bounds.getBoundingClientRect(),
-      bounds.firstElementChild.getBoundingClientRect(),
-    ]);
-    const left = Math.min(...rects.map((rect) => rect.left));
-    const right = Math.max(...rects.map((rect) => rect.right));
-    const top = Math.min(...rects.map((rect) => rect.top));
-    const bottom = Math.max(...rects.map((rect) => rect.bottom));
-    const fit = Math.min(1, (viewport.width - 30) / (right - left), (viewport.height - 30) / (bottom - top));
-    x += (viewport.left + viewport.width / 2 - (left + right) / 2) * fit;
-    y += (viewport.top + viewport.height / 2 - (top + bottom) / 2) * fit;
-    scale *= fit;
-  }
-  for (const { wrapper } of segments) wrapper.style.removeProperty("transform");
-  stack.style.removeProperty("transform");
-  return stackPose(x, y, scale, tilt);
 }
 
 async function scanPhoto() {
@@ -238,82 +260,80 @@ async function scanPhoto() {
   ]);
 }
 
-function glitchRemoval(segment, delay) {
-  return sceneMotion(segment.wrapper, [
-    { opacity: 1, translate: "0", clipPath: "inset(0)", offset: 0 },
-    { opacity: .94, translate: "7px -2px", clipPath: "inset(12% 0 7%)", offset: .19 },
-    { opacity: .28, translate: "-10px 1px", clipPath: "inset(48% 0 9%)", offset: .4 },
-    { opacity: .72, translate: "4px -1px", clipPath: "inset(9% 0 55%)", offset: .52 },
-    { opacity: .32, translate: "-5px 0", clipPath: "inset(66% 0 16%)", offset: .72 },
-    { opacity: 0, translate: "0", clipPath: "inset(88% 0 12%)", offset: 1 },
-  ], 390, { delay, fill: "forwards", easing: "linear" });
+function glitchRemoval({ wrapper, bounds }, delay) {
+  return Promise.all([
+    sceneMotion(bounds.firstElementChild, [{ opacity: 1 }, { opacity: 0 }], 150,
+      { delay: delay + 70, fill: "forwards" }),
+    sceneMotion(wrapper, [
+      { opacity: 1, translate: "0", clipPath: "inset(-35% -12% -3% -12%)", offset: 0 },
+      { opacity: 1, translate: "3px 0", clipPath: "inset(-35% -12% -3% -12%)", offset: .18 },
+      { opacity: .83, translate: "-5px 0", clipPath: "inset(8% -12% -3% -12%)", offset: .34 },
+      { opacity: .54, translate: "2px 0", clipPath: "inset(44% -12% -3% -12%)", offset: .56 },
+      { opacity: .22, translate: "0", clipPath: "inset(73% -12% -3% -12%)", offset: .77 },
+      { opacity: 0, translate: "0", clipPath: "inset(100% -12% 0 -12%)", offset: 1 },
+    ], 420, { delay, fill: "forwards", easing: "linear" }),
+  ]);
 }
 
-async function landPortrait(person, angledPose, width) {
+async function landPortrait(person) {
   opening.dataset.stage = "flight";
   // Layout the destination now so the animated glyphs meet the exact final canvas.
   const viewport = scene.getBoundingClientRect();
   const destination = slot.getBoundingClientRect();
-  const personWidth = parseFloat(person.wrapper.style.width) * width / 100;
-  const personHeight = parseFloat(person.wrapper.style.height) * width / 200;
-  const scale = Math.min(destination.width / personWidth, destination.height / personHeight);
-  const personCenterX = parseFloat(person.wrapper.style.left) * width / 100 + personWidth / 2;
-  const personCenterY = parseFloat(person.wrapper.style.top) * width / 200 + personHeight / 2;
-  const x = destination.left + destination.width / 2 - (viewport.left + viewport.width / 2)
-    - (personCenterX - width / 2) * scale;
-  const y = destination.top + destination.height / 2 - (viewport.top + viewport.height / 2)
-    - (personCenterY - width / 4) * scale;
+  const scale = Math.min(destination.width / person.frameWidth, destination.height / person.frameHeight);
+  const x = destination.left + destination.width / 2 - (viewport.left + viewport.width / 2);
+  const y = destination.top + destination.height / 2 - (viewport.top + viewport.height / 2);
+  const upright = "rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
   terminal.classList.add("is-present");
-  const duration = 1080;
   await Promise.all([
-    sceneMotion(stack, [{ transform: angledPose }, { transform: stackPose(x, y, scale) }], duration),
     sceneMotion(person.wrapper, [
-      { transform: person.wrapper.style.getPropertyValue("--separated") },
-      { transform: "translate3d(0, 0, 0)" },
-    ], duration),
-    sceneMotion(person.bounds, [{ opacity: 1 }, { opacity: 0 }], 350),
+      { transform: person.pose },
+      { transform: layerPose(x, y, 0, scale, upright, person.anchor) },
+    ], 1120),
+    sceneMotion(person.bounds, [{ opacity: 1 }, { opacity: 0 }], 245),
     sceneMotion(terminal, [
-      { opacity: 0, clipPath: "inset(48% 0 48%)", offset: 0 },
-      { opacity: .8, translate: "-5px 0", clipPath: "inset(6% 0 20%)", offset: .24 },
-      { opacity: .2, translate: "6px 0", clipPath: "inset(28% 0 7%)", offset: .45 },
-      { opacity: 1, translate: "0", clipPath: "inset(0)", offset: 1 },
-    ], 410, { easing: "linear" }),
+      { opacity: 0, translate: "0", clipPath: "inset(47% -10px 49% -10px)", offset: 0 },
+      { opacity: .72, translate: "3px 0", clipPath: "inset(47% -10px 46% -10px)", offset: .17 },
+      { opacity: .83, translate: "-4px 0", clipPath: "inset(24% -10px 31% -10px)", offset: .33 },
+      { opacity: 1, translate: "1px 0", clipPath: "inset(8% -10px 10% -10px)", offset: .58 },
+      { opacity: 1, translate: "0", clipPath: "inset(-10px)", offset: 1 },
+    ], 390, { delay: 155, easing: "linear" }),
   ]);
 }
 
 async function separateLayers({ full, segments, person }) {
   const viewport = scene.getBoundingClientRect();
   const image = plane.getBoundingClientRect();
-  const width = Math.min(viewport.width * (compactLayout.matches ? .66 : .53), viewport.height * 1.02, 1000);
+  const width = Math.min(viewport.width * .76, viewport.height * 1.24, 1060);
   stack.style.width = `${width}px`;
-  const startPose = stackPose(
+  placeLayers(segments, viewport, width);
+
+  const startPose = layerPose(
     image.left + image.width / 2 - (viewport.left + viewport.width / 2),
     image.top + image.height / 2 - (viewport.top + viewport.height / 2),
-    image.width / width,
+    0, image.width / width, "rotateX(0deg) rotateY(0deg) rotateZ(0deg)",
   );
-  const angledPose = fitLayerStack(viewport, segments, width);
+  const liftedPose = layerPose(viewport.width * .145, -viewport.height * .13, 0, .86, layerTilt);
   opening.dataset.stage = "tilt";
-  const rotation = sceneMotion(stack, [{ transform: startPose }, { transform: angledPose }], 1240);
-  await wait(380);
+  const rotation = sceneMotion(full, [{ transform: startPose }, { transform: liftedPose }], 1160);
+  await wait(435);
   if (reducedMotion.matches) return;
+  const splitPose = getComputedStyle(full).transform;
   opening.dataset.stage = "layers";
-  const splitting = segments.map(({ wrapper, bounds }) => {
-    const separation = wrapper.style.getPropertyValue("--separated");
-    return Promise.all([
-      sceneMotion(wrapper, [
-        { opacity: 0, transform: "translate3d(0, 0, 0)" },
-        { opacity: 1, offset: .32 },
-        { opacity: 1, transform: separation },
-      ], 940),
-      sceneMotion(bounds, [{ opacity: 0 }, { opacity: 1 }], 480, { delay: 170 }),
-    ]);
-  });
-  await Promise.all([rotation, ...splitting, sceneMotion(full, [{ opacity: 1 }, { opacity: 0 }], 320)]);
-  await wait(340);
+  const splitting = segments.map(({ wrapper, bounds, pose }) => Promise.all([
+    sceneMotion(wrapper, [
+      { opacity: 0, transform: splitPose },
+      { opacity: 1, offset: .34 },
+      { opacity: 1, transform: pose },
+    ], 1120),
+    sceneMotion(bounds, [{ opacity: 0 }, { opacity: 1 }], 380, { delay: 390 }),
+  ]));
+  await Promise.all([rotation, ...splitting, sceneMotion(full, [{ opacity: 1 }, { opacity: 0 }], 370)]);
+  await wait(630);
   if (reducedMotion.matches) return;
   opening.dataset.stage = "glitch";
-  await Promise.all(segments.filter((segment) => segment !== person).map((segment, i) => glitchRemoval(segment, i * 55)));
-  if (!reducedMotion.matches) await landPortrait(person, angledPose, width);
+  await Promise.all(segments.filter((segment) => segment !== person).map((segment, i) => glitchRemoval(segment, i * 105)));
+  if (!reducedMotion.matches) await landPortrait(person);
 }
 
 const fragments = "⟐+%#/-=01*";

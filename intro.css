@@ -36,7 +36,7 @@ html { scrollbar-gutter: stable; }
 }
 .ascii-stack {
   position: absolute; top: 50%; left: 50%; aspect-ratio: 2;
-  transform-style: preserve-3d; pointer-events: none;
+  transform: translate(-50%, -50%); transform-style: preserve-3d; pointer-events: none;
 }
 :is([data-stage="tilt"], [data-stage="layers"], [data-stage="glitch"], [data-stage="flight"]) .ascii-stack {
   visibility: visible;
@@ -50,6 +50,7 @@ html { scrollbar-gutter: stable; }
 .ascii-bounds {
   position: absolute; inset: 0; opacity: 0;
   outline: 1px solid currentColor; color: var(--muted);
+  box-shadow: 3px 3px 0 1px color-mix(in srgb, currentColor 24%, transparent);
 }
 [data-layer="forest"] .ascii-bounds { color: var(--acid); }
 [data-layer="guardrail"] .ascii-bounds { color: var(--ink); }
@@ -57,7 +58,8 @@ html { scrollbar-gutter: stable; }
 .ascii-bounds span {
   position: absolute; left: 0; bottom: calc(100% + 1px);
   background: currentColor; padding: .18rem .34rem;
-  font: 700 clamp(.56rem, 1.08vw, .75rem)/1.2 var(--mono); white-space: nowrap;
+  font: 700 clamp(.625rem, 1.13vw, .81rem)/1.2 var(--mono); white-space: nowrap;
+  transform-origin: left bottom;
 }
 .ascii-bounds span::before { content: attr(data-label); color: var(--paper); }
 
