@@ -14,31 +14,6 @@ const fallbackArt = slot.querySelector(".terminal-fallback-art");
 const statsButton = terminal.querySelector(".full-stat");
 const bio = opening.querySelector(".terminal-bio");
 const copy = opening.querySelector(".opening-copy");
-const copyLines = [...copy.querySelectorAll("[data-headline], [data-lede]")].map((node) => [node, node.textContent]);
-const rebusPieces = new Map(copyLines.map(([line]) => {
-  let offset = 0;
-  let start = 0;
-  const pieces = [];
-  for (const child of line.childNodes) {
-    if (child instanceof HTMLElement && child.classList.contains("hero-rebus")) {
-      pieces.push({ start, end: offset, text: document.createTextNode(""), asset: child });
-      start = offset;
-    } else if (child instanceof HTMLElement && child.classList.contains("rebus-phrase")) {
-      pieces.push({ start, end: offset, text: document.createTextNode("") });
-      const asset = child.querySelector(".hero-rebus");
-      const text = document.createTextNode("");
-      start = offset;
-      offset += child.textContent.length;
-      child.replaceChildren(text, asset);
-      pieces.push({ start, end: offset, text, asset, wrapper: child });
-      start = offset;
-    } else {
-      offset += child.textContent.length;
-    }
-  }
-  pieces.push({ start, end: offset, text: document.createTextNode("") });
-  return [line, pieces];
-}));
 const bioLines = [...bio.querySelectorAll("[data-type]")].map((node) => [node, node.textContent]);
 const plainCode = document.querySelector('[data-art-source="60"]').content.textContent;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -422,56 +397,14 @@ async function settlePortrait(morph, portrait, bounds) {
   portrait.reveal(1, glyphs.map(({ character }) => character));
 }
 
-const fragments = "⟐+%#/-=01*";
-
-function renderRebus(line, value, count, tail) {
-  const pieces = rebusPieces.get(line);
-  if (line.firstChild !== pieces[0].text) {
-    line.replaceChildren(...pieces.flatMap(({ text, asset, wrapper }) => wrapper ? [wrapper] : asset ? [text, asset] : [text]));
-  }
-  for (const { start, end, text, asset } of pieces) {
-    text.data = value.slice(start, Math.max(start, Math.min(end, count)));
-    if (asset) asset.hidden = count < end;
-  }
-  if (tail && tail.parentNode !== line) line.append(tail);
-}
-
-async function typeOpeningLine(node, value, duration) {
-  const tail = document.createElement("span");
-  tail.className = "scramble-tail";
-  tail.setAttribute("aria-hidden", "true");
-  let previous = -1;
-  let previousGroup = -1;
-  await animate(duration, (progress) => {
-    const count = Math.floor(value.length * progress);
-    if (count === previous) return;
-    previous = count;
-    const group = Math.floor(count / 3);
-    const showing = count > 0 && count < value.length;
-    if (showing && group !== previousGroup) {
-      previousGroup = group;
-      tail.dataset.variation = String(group % 3);
-      tail.replaceChildren(...Array.from({ length: Math.min(3, value.length - count) }, () => {
-        const glyph = document.createElement("span");
-        glyph.textContent = fragments[Math.floor(Math.random() * fragments.length)];
-        return glyph;
-      }));
-    }
-    tail.hidden = !showing;
-    renderRebus(node, value, count, tail);
-  });
-  tail.remove();
-}
-
-async function revealCopy() {
-  for (const [node] of copyLines) node.textContent = "";
+// Reveal the original markup intact; all headline and lede content is available
+// on the first frame, and the band starts independently of intro completion.
+function revealCopy() {
   copy.classList.add("is-visible");
-  await typeOpeningLine(...copyLines[0], 350);
-  await typeOpeningLine(...copyLines[1], 380);
   opening.dataset.copyDone = "true";
-  await typeOpeningLine(...copyLines[2], 3300);
   opening.dataset.liquid = "true";
   layoutMarquee();
+  document.documentElement.dataset.marqueeReady = "true";
 }
 
 function displayFinal() {
@@ -486,7 +419,6 @@ async function introduction() {
     sceneReady, portraitReady, stagePhoto.decode().then(() => true, () => false),
   ]);
   let morph;
-  let typing;
   try {
     portrait?.reset();
     if (shot && photoReady && !reducedMotion.matches && !finishMotion) {
@@ -501,8 +433,13 @@ async function introduction() {
         await eraseScene(() => {
           terminal.classList.add("is-present");
           const bounds = portrait?.canvas.getBoundingClientRect();
-          typing = revealCopy();
-          return Promise.all([glitchIn(terminal), morph && settlePortrait(morph, portrait, bounds)]);
+          revealCopy();
+          return Promise.all([
+            glitchIn(terminal),
+            glitchIn(copy.querySelector("h1")),
+            glitchIn(copy.querySelector("[data-lede]")),
+            morph && settlePortrait(morph, portrait, bounds),
+          ]);
         });
         morph?.layer.remove();
       }
@@ -511,10 +448,8 @@ async function introduction() {
     clearSceneMotion();
     visionBoxes.replaceChildren();
     activeArt = portrait;
-    await Promise.all([
-      typing ?? revealCopy(),
-      portrait && !morph && animate(950, (progress) => portrait.reveal(progress)),
-    ]);
+    if (!copy.classList.contains("is-visible")) revealCopy();
+    if (portrait && !morph) await animate(950, (progress) => portrait.reveal(progress));
   } finally {
     morph?.layer.remove();
   }
@@ -577,9 +512,6 @@ async function toggleDetails() {
   if (expand) {
     if (!compactLayout.matches) {
       opening.dataset.liquid = "false";
-      await animate(460, (progress) => {
-        for (const [node, text] of copyLines) renderRebus(node, text, Math.ceil(text.length * (1 - progress)));
-      });
       copy.classList.remove("is-visible");
     }
     opening.dataset.expanded = "true";
@@ -593,7 +525,7 @@ async function toggleDetails() {
     bio.hidden = true;
     opening.dataset.expanded = "false";
     await Promise.allSettled(terminal.getAnimations().map((animation) => animation.finished));
-    if (!copy.classList.contains("is-visible")) await revealCopy();
+    if (!copy.classList.contains("is-visible")) revealCopy();
   }
 }
 
@@ -604,10 +536,7 @@ async function playIntroduction() {
     activeArt = await portraitReady;
     activeArt?.reveal(1);
     displayFinal();
-    copy.classList.add("is-visible");
-    opening.dataset.copyDone = "true";
-    for (const [node, text] of copyLines) renderRebus(node, text, text.length);
-    opening.dataset.liquid = "true";
+    revealCopy();
   } finally {
     clearSceneMotion();
     layoutMarquee();
