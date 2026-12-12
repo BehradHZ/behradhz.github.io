@@ -698,8 +698,8 @@ function setupHomeStatus() {
   }
   document.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
-    x.textContent = String(Math.round(event.clientX)).padStart(3, "0");
-    y.textContent = String(Math.round(event.clientY)).padStart(3, "0");
+    x.textContent = String(Math.round(event.clientX)).padStart(4, "0");
+    y.textContent = String(Math.round(event.clientY)).padStart(4, "0");
   }, { passive: true });
   updateClock();
   setInterval(updateClock, 1000);

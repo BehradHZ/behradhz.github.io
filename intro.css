@@ -1,6 +1,6 @@
 html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 .home-page {
-  --footer-reserve: 2.5rem;
+  --footer-reserve: 3rem;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -389,38 +389,44 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 [data-stage="glitch"] .intro-scene { background: transparent; pointer-events: none; }
 
-/* Status line aligned to the two edges of the terminal and the left page margin. */
+/* Keep the two readouts in the space left of the terminal; the globe sits at the far right. */
 .home-status {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom) + .65rem);
+  bottom: calc(env(safe-area-inset-bottom) + .7rem);
   left: 0;
   right: 0;
   display: grid;
-  grid-template-columns: 53% 1fr auto;
+  grid-template-columns: 28% 1fr auto;
   align-items: center;
-  color: var(--muted);
-  font: 400 .78rem/1 var(--mono, monospace);
+  color: var(--ink);
+  font: 400 clamp(.75rem, 1.05vw, 1rem)/1 var(--mono, monospace);
   font-variant-numeric: tabular-nums;
   visibility: hidden;
 }
 [data-marquee-ready="true"] .home-status { visibility: visible; }
 .status-clock, .status-pointer { white-space: nowrap; }
 .status-clock .clock-separator { animation: status-blink 1s steps(1, end) infinite; }
-.status-pointer { display: flex; gap: .8em; }
-.status-globe { width: 1.55rem; height: 1.55rem; display: block; color: var(--acid); }
+.status-pointer { display: flex; gap: .65em; }
+.status-globe { width: clamp(2.5rem, 3.2vw, 3.5rem); height: auto; display: block; }
 .status-globe .globe-meridian {
-  transform-box: fill-box;
+  transform-box: view-box;
   transform-origin: center;
-  animation: globe-turn 2.8s linear infinite;
+  animation: globe-turn 3.6s infinite;
 }
-.status-globe .globe-meridian:nth-child(2) { animation-delay: -.93s; }
-.status-globe .globe-meridian:nth-child(3) { animation-delay: -1.86s; }
+.status-globe .globe-meridian:nth-child(2) { animation-delay: -1.2s; }
+.status-globe .globe-meridian:nth-child(3) { animation-delay: -2.4s; }
 @keyframes status-blink { 50% { opacity: 0; } }
-@keyframes globe-turn { 0%, 100% { transform: scaleX(0); } 50% { transform: scaleX(1); } }
+@keyframes globe-turn {
+  0%, 100% { transform: scaleX(1); animation-timing-function: ease-in; }
+  50% { transform: scaleX(0); animation-timing-function: ease-out; }
+}
 @media (max-width: 48rem) {
-  .home-status { grid-template-columns: 1fr 1fr auto; font-size: .68rem; }
-  .status-pointer { justify-self: center; gap: .4em; }
+  .home-status { grid-template-columns: auto 1fr auto; gap: .55rem; font-size: clamp(.65rem, 2.25vw, .8rem); }
+  .status-pointer { justify-self: center; gap: .45em; }
+  .status-globe { width: 2.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .status-clock .clock-separator, .status-globe .globe-meridian { animation: none; }
+  .status-globe .globe-meridian:nth-child(2) { transform: scaleX(.65); }
+  .status-globe .globe-meridian:nth-child(3) { transform: scaleX(.18); }
 }
