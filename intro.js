@@ -677,8 +677,22 @@ function layoutMarquee() {
   const cycles = Math.max(1, Math.ceil(window.innerWidth / Math.max(period, 1)) + 1);
   marquee.style.setProperty("--marquee-period", `${Math.max(period, 1)}px`);
   marquee.style.setProperty("--marquee-track-width", `${2 * cycles * Math.max(period, 1)}px`);
-  marquee.style.top = `${Math.round((top + (available - height) / 2) * dpr) / dpr}px`;
+  const stripTop = Math.round((top + (available - height) / 2) * dpr) / dpr;
+  marquee.style.top = `${stripTop}px`;
   marquee.style.height = `${height}px`;
+  // The footer and scroll rail occupy the centers of the two spaces around the strip.
+  const viewportHeight = document.documentElement.clientHeight;
+  const cellSize = parseFloat(getComputedStyle(document.querySelector(".pointer-grid")).getPropertyValue("--grid-cell"));
+  const railSpace = Math.max(0, stripTop);
+  document.body.style.setProperty("--scroll-axis-top", `${railSpace / 2}px`);
+  if (!compactLayout.matches) {
+    const lowerSpace = Math.max(0, viewportHeight - stripTop - height);
+    document.body.style.setProperty("--status-axis-bottom", `${lowerSpace / 2}px`);
+  } else {
+    document.body.style.removeProperty("--status-axis-bottom");
+  }
+  const count = Math.max(0, Math.min(12, Math.floor(railSpace * .55 / cellSize)));
+  document.dispatchEvent(new CustomEvent("marquee-layout", { detail: { count } }));
 }
 
 function setupHomeStatus() {
@@ -728,8 +742,14 @@ function setupHomeStatus() {
 function setupPixelScroll() {
   const wrapper = document.querySelector(".pixel-scroll");
   const input = wrapper.querySelector("input");
-  const cells = Array.from({ length: 24 }, () => document.createElement("span"));
-  wrapper.querySelector(".pixel-scroll-cells").append(...cells);
+  const cellContainer = wrapper.querySelector(".pixel-scroll-cells");
+  let cells = [];
+  document.addEventListener("marquee-layout", ({ detail: { count } }) => {
+    if (cells.length === count) return;
+    cells = Array.from({ length: count }, () => document.createElement("span"));
+    cellContainer.replaceChildren(...cells);
+    sync();
+  });
   let current = 0;
   let target = 0;
   let frame = 0;
