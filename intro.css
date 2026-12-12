@@ -1,6 +1,9 @@
 html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 .home-page {
   --footer-reserve: 0rem;
+  --home-edge: clamp(.9rem, 3dvh, 1.75rem);
+  /* Half of the outer margin of the centered 84rem shell. */
+  --home-side-rail: max(1.75rem, calc((100vw - 84rem) / 4));
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -55,14 +58,14 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   [data-marquee-ready="true"] .home-marquee,
   [data-marquee-ready="true"] .marquee-track { animation: none; transform: none; clip-path: none; }
 }
-.opening { padding-block: clamp(.5rem, 3dvh, 1.75rem) .55rem; }
+.opening { padding-block: var(--home-edge); }
 .opening-stage {
   --motion: cubic-bezier(.65, 0, .35, 1);
   --terminal-bg: #111317;
   --terminal-muted: #a4acba;
   --terminal-line: #30343c;
   --terminal-accent: #ebb788;
-  --stage-height: calc(100dvh - clamp(.5rem, 3dvh, 1.75rem) - .55rem
+  --stage-height: calc(100dvh - 2 * var(--home-edge)
     - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --portal-left: 53cqw;
   container-type: inline-size;
@@ -393,14 +396,14 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 
 @font-face {
   font-family: "Pattern Status Pixel";
-  src: url("assets/status-pixel.woff") format("woff");
+  src: url("assets/status-pixel.woff?v=2") format("woff");
   font-weight: 400;
   font-display: swap;
 }
 /* Keep the two readouts in the space left of the terminal; the globe sits at the far right. */
 .home-status {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom) + .7rem);
+  bottom: calc(env(safe-area-inset-bottom) + var(--home-edge) - .5em);
   left: 0;
   right: 0;
   display: grid;
@@ -416,12 +419,16 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 .status-clock .clock-separator { animation: status-blink 1s steps(1, end) infinite; }
 .status-pointer { display: flex; gap: .65em; }
 .status-globe {
-  width: clamp(2.3rem, 3vw, 3.2rem); height: auto; display: block;
-  position: fixed; right: max(.4rem, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + .55rem);
+  width: min(clamp(2.3rem, 3vw, 3.2rem), calc(2 * var(--home-side-rail) - .35rem));
+  height: auto; display: block;
+  position: fixed;
+  right: var(--home-side-rail);
+  bottom: calc(env(safe-area-inset-bottom) + var(--home-edge));
+  translate: 50% 50%;
 }
 @keyframes status-blink { 50% { opacity: 0; } }
 .pixel-scroll {
-  position: fixed; right: max(.45rem, env(safe-area-inset-right)); top: 50%; translate: 0 -50%;
+  position: fixed; right: var(--home-side-rail); top: 50%; translate: 50% -50%;
   width: .65rem; z-index: 2; visibility: hidden;
 }
 [data-marquee-ready="true"] .pixel-scroll { visibility: visible; }
@@ -434,11 +441,14 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 .pixel-scroll-input:disabled { cursor: default; }
 .pixel-scroll:focus-within { outline: 1px solid var(--ink); outline-offset: 4px; }
+@media (max-width: 66rem) {
+  .home-page { --home-side-rail: 1rem; }
+}
 @media (max-width: 48rem) {
-  .home-status { grid-template-columns: auto 1fr auto; gap: .55rem; font-size: clamp(.65rem, 2.25vw, .8rem); }
+  .home-status { bottom: calc(env(safe-area-inset-bottom) + .9rem); grid-template-columns: auto 1fr auto; gap: .55rem; font-size: clamp(.65rem, 2.25vw, .8rem); }
   .status-pointer { justify-self: center; gap: .45em; }
-  .status-globe { position: static; width: 2.1rem; }
-  .pixel-scroll { width: .3rem; right: .2rem; }
+  .status-globe { position: static; translate: none; width: 2.1rem; }
+  .pixel-scroll { width: .3rem; right: .2rem; translate: 0 -50%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .status-clock .clock-separator { animation: none; }
