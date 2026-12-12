@@ -6,11 +6,20 @@
   <meta name="description" content="Pattern Index, the portfolio of Behrad Hozouri, a Computer Engineering student and software developer.">
   <meta name="theme-color" content="#0f1014">
   <link rel="icon" href="assets/mark.png">
-  <script>document.documentElement.dataset.opening = "playing";</script>
+  <script>
+    document.documentElement.dataset.opening = "playing";
+    // Capture input even while the introductory assets and deferred script load.
+    window.captureInitialPointer = event => {
+      if (event.pointerType !== "touch") window.initialPointer = [event.clientX, event.clientY];
+    };
+    for (const type of ["pointerover", "pointermove", "pointerdown"]) {
+      document.addEventListener(type, window.captureInitialPointer, { passive: true, capture: true });
+    }
+  </script>
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="editorial.css">
-  <link rel="stylesheet" href="intro.css?v=status-2">
-  <script src="intro.js?v=status-2" defer></script>
+  <link rel="stylesheet" href="intro.css?v=status-3">
+  <script src="intro.js?v=status-3" defer></script>
   <title>Pattern Index — Behrad Hozouri</title>
 </head>
 <body class="home-page" id="top">
@@ -153,16 +162,20 @@
   </main>
   <footer class="home-status shell" aria-label="Page status">
     <time class="status-clock" aria-label="Local time, UTC plus three hours and thirty minutes"><span class="status-zone">GMT+3:30</span> <span data-clock-hours>--</span><span class="clock-separator">:</span><span data-clock-minutes>--</span></time>
-    <span class="status-pointer" aria-label="Pointer coordinates"><span><span data-pointer-x>0000</span> X</span><span><span data-pointer-y>0000</span> Y</span></span>
+    <span class="status-pointer" aria-label="Pointer coordinates"><span><span data-pointer-x>----</span> X</span><span><span data-pointer-y>----</span> Y</span></span>
     <svg class="status-globe" viewBox="0 0 64 34" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
       <ellipse cx="32" cy="17" rx="30" ry="15"/>
       <path d="M2 17h60"/>
-      <g>
-        <ellipse class="globe-meridian" cx="32" cy="17" rx="30" ry="15"/>
-        <ellipse class="globe-meridian" cx="32" cy="17" rx="30" ry="15"/>
-        <ellipse class="globe-meridian" cx="32" cy="17" rx="30" ry="15"/>
+      <g class="globe-meridians">
+        <path class="globe-meridian" d="M32 2 C-8 2 -8 32 32 32"/>
+        <path class="globe-meridian" d="M32 2 C32 2 32 32 32 32"/>
+        <path class="globe-meridian" d="M32 2 C72 2 72 32 32 32"/>
       </g>
     </svg>
   </footer>
+  <div class="pixel-scroll" aria-label="Scroll progress">
+    <div class="pixel-scroll-cells" aria-hidden="true"></div>
+    <input class="pixel-scroll-input" type="range" min="0" max="100" value="0" aria-label="Scroll position" aria-orientation="vertical" disabled>
+  </div>
 </body>
 </html>

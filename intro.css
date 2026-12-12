@@ -1,6 +1,6 @@
 html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 .home-page {
-  --footer-reserve: 3rem;
+  --footer-reserve: 0rem;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -55,15 +55,15 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   [data-marquee-ready="true"] .home-marquee,
   [data-marquee-ready="true"] .marquee-track { animation: none; transform: none; clip-path: none; }
 }
-.opening { padding-block: clamp(.5rem, 3dvh, 1.75rem); }
+.opening { padding-block: clamp(.5rem, 3dvh, 1.75rem) .55rem; }
 .opening-stage {
   --motion: cubic-bezier(.65, 0, .35, 1);
   --terminal-bg: #111317;
   --terminal-muted: #a4acba;
   --terminal-line: #30343c;
   --terminal-accent: #ebb788;
-  --stage-height: min(45rem, calc(100dvh - clamp(.5rem, 3dvh, 1.75rem) * 2
-    - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--footer-reserve)));
+  --stage-height: calc(100dvh - clamp(.5rem, 3dvh, 1.75rem) - .55rem
+    - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   --portal-left: 53cqw;
   container-type: inline-size;
   height: var(--stage-height);
@@ -358,6 +358,8 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 @keyframes lede-pattern-flow { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 @media (max-width: 48rem) {
+  .home-page { --footer-reserve: 3rem; }
+  .opening { padding-block: clamp(.5rem, 3dvh, 1.75rem); }
   .opening-stage {
     --portal-left: 0px;
     --stage-height: min(45rem, calc(100dvh - clamp(.5rem, 3dvh, 1.75rem) * 2
@@ -389,6 +391,12 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 [data-stage="glitch"] .intro-scene { background: transparent; pointer-events: none; }
 
+@font-face {
+  font-family: "Pattern Status Pixel";
+  src: url("assets/status-pixel.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
 /* Keep the two readouts in the space left of the terminal; the globe sits at the far right. */
 .home-status {
   position: fixed;
@@ -399,7 +407,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   grid-template-columns: 28% 1fr auto;
   align-items: center;
   color: var(--ink);
-  font: 400 clamp(.75rem, 1.05vw, 1rem)/1 var(--mono, monospace);
+  font: 400 clamp(.75rem, 1.05vw, 1rem)/1 "Pattern Status Pixel", var(--mono);
   font-variant-numeric: tabular-nums;
   visibility: hidden;
 }
@@ -407,26 +415,31 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 .status-clock, .status-pointer { white-space: nowrap; }
 .status-clock .clock-separator { animation: status-blink 1s steps(1, end) infinite; }
 .status-pointer { display: flex; gap: .65em; }
-.status-globe { width: clamp(2.5rem, 3.2vw, 3.5rem); height: auto; display: block; }
-.status-globe .globe-meridian {
-  transform-box: view-box;
-  transform-origin: center;
-  animation: globe-turn 3.6s infinite;
+.status-globe {
+  width: clamp(2.3rem, 3vw, 3.2rem); height: auto; display: block;
+  position: fixed; right: max(.4rem, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + .55rem);
 }
-.status-globe .globe-meridian:nth-child(2) { animation-delay: -1.2s; }
-.status-globe .globe-meridian:nth-child(3) { animation-delay: -2.4s; }
 @keyframes status-blink { 50% { opacity: 0; } }
-@keyframes globe-turn {
-  0%, 100% { transform: scaleX(1); animation-timing-function: ease-in; }
-  50% { transform: scaleX(0); animation-timing-function: ease-out; }
+.pixel-scroll {
+  position: fixed; right: max(.45rem, env(safe-area-inset-right)); top: 50%; translate: 0 -50%;
+  width: .65rem; z-index: 2; visibility: hidden;
 }
+[data-marquee-ready="true"] .pixel-scroll { visibility: visible; }
+.pixel-scroll-cells { display: grid; gap: 2px; }
+.pixel-scroll-cells span { height: .45rem; background: var(--rule); opacity: .42; }
+.pixel-scroll-cells span.is-filled { background: var(--acid); opacity: 1; }
+.pixel-scroll-input {
+  position: absolute; inset: 0; margin: 0; width: 100%; height: 100%;
+  writing-mode: vertical-lr; direction: ltr; opacity: 0; cursor: ns-resize;
+}
+.pixel-scroll-input:disabled { cursor: default; }
+.pixel-scroll:focus-within { outline: 1px solid var(--ink); outline-offset: 4px; }
 @media (max-width: 48rem) {
   .home-status { grid-template-columns: auto 1fr auto; gap: .55rem; font-size: clamp(.65rem, 2.25vw, .8rem); }
   .status-pointer { justify-self: center; gap: .45em; }
-  .status-globe { width: 2.1rem; }
+  .status-globe { position: static; width: 2.1rem; }
+  .pixel-scroll { width: .3rem; right: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .status-clock .clock-separator, .status-globe .globe-meridian { animation: none; }
-  .status-globe .globe-meridian:nth-child(2) { transform: scaleX(.65); }
-  .status-globe .globe-meridian:nth-child(3) { transform: scaleX(.18); }
+  .status-clock .clock-separator { animation: none; }
 }

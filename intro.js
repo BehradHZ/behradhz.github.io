@@ -696,13 +696,72 @@ function setupHomeStatus() {
     minutes.textContent = parts.minute;
     clock.dateTime = now.toISOString();
   }
-  document.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch") return;
-    x.textContent = String(Math.round(event.clientX)).padStart(4, "0");
-    y.textContent = String(Math.round(event.clientY)).padStart(4, "0");
-  }, { passive: true });
+  function updatePointer(clientX, clientY) {
+    x.textContent = String(Math.round(clientX)).padStart(4, "0");
+    y.textContent = String(Math.round(clientY)).padStart(4, "0");
+  }
+  if (window.initialPointer) updatePointer(...window.initialPointer);
+  for (const type of ["pointerover", "pointermove", "pointerdown"]) {
+    document.removeEventListener(type, window.captureInitialPointer, true);
+    document.addEventListener(type, event => {
+      if (event.pointerType !== "touch") updatePointer(event.clientX, event.clientY);
+    }, { passive: true });
+  }
+  delete window.captureInitialPointer;
+  delete window.initialPointer;
+  const meridians = [...footer.querySelectorAll(".globe-meridian")];
+  function rotateGlobe(time) {
+    if (!reducedMotion.matches) {
+      meridians.forEach((path, i) => {
+        const phase = (time / 3600 + i / meridians.length) % 1;
+        const control = 32 + 40 * Math.sin((phase - .5) * Math.PI);
+        path.setAttribute("d", `M32 2 C${control} 2 ${control} 32 32 32`);
+      });
+    }
+    requestAnimationFrame(rotateGlobe);
+  }
+  requestAnimationFrame(rotateGlobe);
   updateClock();
   setInterval(updateClock, 1000);
+}
+
+function setupPixelScroll() {
+  const wrapper = document.querySelector(".pixel-scroll");
+  const input = wrapper.querySelector("input");
+  const cells = Array.from({ length: 24 }, () => document.createElement("span"));
+  wrapper.querySelector(".pixel-scroll-cells").append(...cells);
+  let current = 0;
+  let target = 0;
+  let frame = 0;
+  function scrollSurface() {
+    return !bio.hidden && bio.scrollHeight > bio.clientHeight ? bio : document.scrollingElement;
+  }
+  function draw() {
+    current = reducedMotion.matches ? target : current + (target - current) * .18;
+    if (Math.abs(target - current) < .002) current = target;
+    const filled = Math.round(current * cells.length);
+    cells.forEach((cell, i) => cell.classList.toggle("is-filled", i < filled));
+    frame = current === target ? 0 : requestAnimationFrame(draw);
+  }
+  function sync() {
+    const surface = scrollSurface();
+    const max = surface.scrollHeight - surface.clientHeight;
+    input.disabled = max <= 0;
+    target = max > 0 ? Math.max(0, Math.min(1, surface.scrollTop / max)) : 0;
+    input.value = String(target * 100);
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  input.addEventListener("input", () => {
+    const surface = scrollSurface();
+    surface.scrollTo({ top: (surface.scrollHeight - surface.clientHeight) * Number(input.value) / 100,
+      behavior: reducedMotion.matches ? "instant" : "smooth" });
+  });
+  window.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("resize", sync);
+  bio.addEventListener("scroll", sync, { passive: true });
+  new ResizeObserver(sync).observe(bio);
+  new MutationObserver(sync).observe(bio, { attributes: true, childList: true, subtree: true, characterData: true });
+  sync();
 }
 
 function setupPointerGrid() {
@@ -825,6 +884,7 @@ statsButton.addEventListener("click", () => void run(toggleDetails));
 setInterval(updateSuggestion, 90);
 setupPointerGrid();
 setupHomeStatus();
+setupPixelScroll();
 window.addEventListener("resize", layoutMarquee);
 window.addEventListener("resize", layoutDetails);
 document.fonts.ready.then(layoutMarquee);
