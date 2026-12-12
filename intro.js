@@ -662,19 +662,47 @@ function layoutDetails() {
   bio.style.setProperty("--bio-bottom", alignToPortrait ? `${body.bottom - portrait.bottom}px` : ".85rem");
 }
 
-// The outlined mixed-case wordmark has a tight 100-unit ink height.
-// Integer CSS pixel bounds keep the strip aligned with the glyph edges.
+// Align the cutout strip with physical device pixels, including fractional zoom.
 function layoutMarquee() {
   const marquee = document.querySelector(".home-marquee");
   const stage = opening.getBoundingClientRect();
   const copyEnd = copy.querySelector("[data-lede]").getBoundingClientRect().bottom;
-  const top = compactLayout.matches ? stage.bottom - 4 : copyEnd + 12;
-  const bottom = compactLayout.matches ? window.innerHeight - 4 : stage.bottom - 5;
+  const footerTop = document.querySelector(".home-status").getBoundingClientRect().top;
+  const top = compactLayout.matches ? stage.bottom + 4 : copyEnd + 12;
+  const bottom = compactLayout.matches ? footerTop - 8 : stage.bottom - 5;
   const available = Math.max(0, bottom - top);
-  const height = Math.max(0, Math.floor(Math.min(available * .76, window.innerWidth * (compactLayout.matches ? .15 : .108))));
-  marquee.style.setProperty("--marquee-size", `${height}px`);
-  marquee.style.top = `${Math.round(top + (available - height) / 2)}px`;
+  const dpr = window.devicePixelRatio || 1;
+  const height = Math.floor(Math.min(available * .76, window.innerWidth * (compactLayout.matches ? .15 : .108)) * dpr) / dpr;
+  const period = height * 5028 / 733;
+  const cycles = Math.max(1, Math.ceil(window.innerWidth / Math.max(period, 1)) + 1);
+  marquee.style.setProperty("--marquee-period", `${Math.max(period, 1)}px`);
+  marquee.style.setProperty("--marquee-track-width", `${2 * cycles * Math.max(period, 1)}px`);
+  marquee.style.top = `${Math.round((top + (available - height) / 2) * dpr) / dpr}px`;
   marquee.style.height = `${height}px`;
+}
+
+function setupHomeStatus() {
+  const footer = document.querySelector(".home-status");
+  const clock = footer.querySelector("time");
+  const hours = footer.querySelector("[data-clock-hours]");
+  const minutes = footer.querySelector("[data-clock-minutes]");
+  const x = footer.querySelector("[data-pointer-x]");
+  const y = footer.querySelector("[data-pointer-y]");
+  const format = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  function updateClock() {
+    const now = new Date();
+    const parts = Object.fromEntries(format.formatToParts(now).map(({ type, value }) => [type, value]));
+    hours.textContent = parts.hour;
+    minutes.textContent = parts.minute;
+    clock.dateTime = now.toISOString();
+  }
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    x.textContent = String(Math.round(event.clientX)).padStart(3, "0");
+    y.textContent = String(Math.round(event.clientY)).padStart(3, "0");
+  }, { passive: true });
+  updateClock();
+  setInterval(updateClock, 1000);
 }
 
 function setupPointerGrid() {
@@ -796,6 +824,7 @@ statsButton.hidden = false;
 statsButton.addEventListener("click", () => void run(toggleDetails));
 setInterval(updateSuggestion, 90);
 setupPointerGrid();
+setupHomeStatus();
 window.addEventListener("resize", layoutMarquee);
 window.addEventListener("resize", layoutDetails);
 document.fonts.ready.then(layoutMarquee);
