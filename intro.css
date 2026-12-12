@@ -71,12 +71,12 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 .marquee-group > span:not(.marquee-dot) {
   display: block;
   flex: none;
-  width: calc(var(--marquee-size) * 6.53179);
+  width: calc(var(--marquee-size) * 6.0585106383);
   height: 100%;
   overflow: hidden;
   color: transparent;
   background: var(--paper);
-  mask: url("assets/marquee-wordmark.svg?v=3") center / 100% 100% no-repeat;
+  mask: url("assets/marquee-wordmark.svg?v=4") center / 100% 100% no-repeat;
 }
 .marquee-dot {
   flex: none;
