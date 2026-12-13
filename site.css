@@ -196,3 +196,8 @@ nav a:not(.github-nav):hover, .minor-link:hover, .footer a:hover { text-decorati
   font-family: var(--sans);
   font-weight: 900;
 }
+
+/* Shared identity link, without bringing back the navigation bar. */
+.site-name { display: inline-block; width: fit-content; color: var(--ink); font: 700 .95rem/1.3 var(--mono); }
+.site-name:hover { color: var(--acid); text-decoration: underline; text-underline-offset: .25em; }
+.page-name { margin-bottom: 1.5rem; }

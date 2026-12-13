@@ -45,7 +45,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   height: 100%;
   width: var(--marquee-track-width, 200vw);
   background: var(--acid);
-  mask: url("assets/marquee-wordmark.svg?v=5") 0 center / var(--marquee-period, 1px) 100% repeat-x;
+  mask: url("assets/marquee-wordmark.svg?v=6") 0 center / var(--marquee-period, 1px) 100% repeat-x;
 }
 [data-marquee-ready="true"] .marquee-track {
   animation: marquee-roll 56s linear infinite;
@@ -457,4 +457,16 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .status-clock .clock-separator { animation: none; }
+}
+
+.opening-copy > p { font-size: clamp(.95rem, min(1.65vw, 2.55dvh), 1.35rem); line-height: 1.45; max-width: 49ch; }
+.opening-copy > p a { color: var(--ink); text-decoration: underline; text-underline-offset: .18em; }
+.opening-copy > p a:hover { color: var(--acid); }
+.opening-copy > p .locked-project { color: var(--acid); white-space: nowrap; text-decoration: none; }
+.opening-copy > p .locked-project:hover { color: var(--ink); }
+@media (max-width: 48rem) {
+  .opening-copy { gap: .45rem; }
+  .opening-copy > .site-name { font-size: .8rem; }
+  .opening-copy > p { font-size: clamp(.72rem, min(3.3vw, 1.72dvh), .98rem); line-height: 1.35; }
+  .opening-stage { grid-template-rows: minmax(0, auto) minmax(0, 1fr); }
 }

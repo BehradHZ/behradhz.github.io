@@ -673,7 +673,7 @@ function layoutMarquee() {
   const available = Math.max(0, bottom - top);
   const dpr = window.devicePixelRatio || 1;
   const height = Math.floor(Math.min(available * .76, window.innerWidth * (compactLayout.matches ? .15 : .108)) * dpr) / dpr;
-  const period = height * 5028 / 733;
+  const period = height * 10680 / 960;
   const cycles = Math.max(1, Math.ceil(window.innerWidth / Math.max(period, 1)) + 1);
   marquee.style.setProperty("--marquee-period", `${Math.max(period, 1)}px`);
   marquee.style.setProperty("--marquee-track-width", `${2 * cycles * Math.max(period, 1)}px`);
