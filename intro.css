@@ -45,7 +45,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   height: 100%;
   width: var(--marquee-track-width, 200vw);
   background: var(--acid);
-  mask: url("assets/marquee-wordmark.svg?v=6") 0 center / var(--marquee-period, 1px) 100% repeat-x;
+  mask: url("assets/marquee-wordmark.svg?v=7") 0 center / var(--marquee-period, 1px) 100% repeat-x;
 }
 [data-marquee-ready="true"] .marquee-track {
   animation: marquee-roll 56s linear infinite;
@@ -395,39 +395,20 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 [data-stage="glitch"] .intro-scene { background: transparent; pointer-events: none; }
 
-@font-face {
-  font-family: "Pattern Status Pixel";
-  src: url("assets/status-pixel.woff?v=2") format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-/* Keep the two readouts in the space left of the terminal; the globe sits at the far right. */
-.home-status {
-  position: fixed;
+/* Home status is aligned to the space below the marquee. */
+.home-page .home-status {
   bottom: calc(var(--status-axis-bottom) - .5em);
-  left: 0;
-  right: 0;
-  display: grid;
   grid-template-columns: 28% 1fr auto;
-  align-items: center;
-  color: var(--ink);
-  font: 400 clamp(.75rem, 1.05vw, 1rem)/1 "Pattern Status Pixel", var(--mono);
-  font-variant-numeric: tabular-nums;
   visibility: hidden;
 }
 [data-marquee-ready="true"] .home-status { visibility: visible; }
-.status-clock, .status-pointer { white-space: nowrap; }
-.status-clock .clock-separator { animation: status-blink 1s steps(1, end) infinite; }
-.status-pointer { display: flex; gap: .65em; }
-.status-globe {
+.home-page .status-globe {
   width: min(clamp(2.3rem, 3vw, 3.2rem), calc(2 * var(--home-side-rail) - .35rem));
-  height: auto; display: block;
   position: fixed;
   right: var(--home-side-rail);
   bottom: var(--status-axis-bottom);
   translate: 50% 50%;
 }
-@keyframes status-blink { 50% { opacity: 0; } }
 .pixel-scroll {
   position: fixed; right: var(--home-side-rail); top: var(--scroll-axis-top, 25vh); translate: 50% -50%;
   width: var(--grid-cell); z-index: 2; visibility: hidden;
@@ -450,9 +431,9 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   .home-page { --home-side-rail: 1rem; }
 }
 @media (max-width: 48rem) {
-  .home-status { bottom: calc(env(safe-area-inset-bottom) + .9rem); grid-template-columns: auto 1fr auto; gap: .55rem; font-size: clamp(.65rem, 2.25vw, .8rem); }
+  .home-page .home-status { bottom: calc(env(safe-area-inset-bottom) + .9rem); grid-template-columns: auto 1fr auto; gap: .55rem; font-size: clamp(.65rem, 2.25vw, .8rem); }
   .status-pointer { justify-self: center; gap: .45em; }
-  .status-globe { position: static; translate: none; width: 2.1rem; }
+  .home-page .status-globe { position: static; translate: none; width: 2.1rem; }
   .pixel-scroll { right: 0; translate: 0 -50%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -460,9 +441,9 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 
 .opening-copy > p { font-size: clamp(.95rem, min(1.65vw, 2.55dvh), 1.35rem); line-height: 1.45; max-width: 49ch; }
-.opening-copy > p a { color: var(--ink); text-decoration: underline; text-underline-offset: .18em; }
+.opening-copy > p a:not(.hero-rebus) { color: var(--ink); text-decoration: none; }
 .opening-copy > p a:hover { color: var(--acid); }
-.opening-copy > p .locked-project { color: var(--acid); white-space: nowrap; text-decoration: none; }
+.opening-copy > p .locked-project { color: var(--acid); white-space: nowrap; text-decoration: none; font-size: .8em; letter-spacing: -.04em; word-spacing: -.15em; }
 .opening-copy > p .locked-project:hover { color: var(--ink); }
 @media (max-width: 48rem) {
   .opening-copy { gap: .45rem; }

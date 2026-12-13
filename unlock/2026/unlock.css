@@ -1,17 +1,21 @@
-.unlock-page { min-height: 100dvh; display: flex; flex-direction: column; background-image: radial-gradient(var(--rule) .65px, transparent .65px); background-size: 24px 24px; }
+.unlock-page { min-height: 100dvh; display: flex; flex-direction: column; }
 .unlock-page header { padding-block: 1.75rem; }
-.unlock-main { flex: 1; display: grid; place-items: center; padding-block: 2rem 5rem; }
-.unlock-panel { width: min(100%, 34rem); background: var(--paper); padding: clamp(1.2rem, 5vw, 2.5rem); border: 1px solid var(--rule); }
-.unlock-label { color: var(--acid); font-size: .75rem; letter-spacing: .12em; }
-.unlock-panel h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1; letter-spacing: -.075em; margin-block: 1.2rem; }
-.unlock-panel h1 span { color: var(--acid); }
-.unlock-panel > p:not(.unlock-label) { color: var(--muted); line-height: 1.6; }
-.unlock-panel form { margin-block: 2rem; }
-.unlock-panel label { display: block; margin-bottom: .6rem; font-size: .85rem; }
-.unlock-input { display: flex; flex-wrap: wrap; gap: .5rem; }
-.unlock-input input { flex: 1 1 10rem; min-width: 0; color: var(--ink); font: inherit; background: var(--paper); border: 1px solid var(--rule); padding: .8rem; }
-.unlock-input button { border: 1px solid var(--acid); background: var(--acid); color: var(--paper); padding: .8rem; font-weight: 700; }
-.unlock-input button:hover { background: var(--ink); }
-#unlock-status { margin-top: .9rem; font-size: .85rem; color: var(--acid); }
-.unlock-back { font-size: .85rem; color: var(--muted); }
-.unlock-back:hover { color: var(--ink); }
+.unlock-main { flex: 1; display: grid; place-items: center; padding-bottom: 2rem; }
+.unlock-panel { text-align: center; animation: unlock-arrive .24s ease-out both; }
+.unlock-panel h1 { color: var(--muted); font: 400 .9rem/1.35 var(--mono); margin-bottom: 1rem; }
+.passcode-entry { position: relative; display: block; cursor: text; }
+.passcode-entry input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; z-index: 1; cursor: text; font-size: 16px; }
+.passcode-cells { display: grid; grid-template-columns: repeat(4, clamp(2.5rem, 12vw, 3rem)); gap: .65rem; justify-content: center; }
+.passcode-cells > span { position: relative; display: grid; place-items: center; aspect-ratio: 1; border: 2px solid var(--rule); color: var(--acid); transition: border-color .15s, background .15s; }
+.passcode-entry:focus-within .passcode-cells > .is-current { border-color: var(--acid); }
+.passcode-entry:focus-within .passcode-cells > .is-current::before { content: ""; width: 1px; height: 1.05rem; background: var(--acid); animation: passcode-caret 1s step-end infinite; }
+.passcode-cells > .is-filled { border-color: var(--acid); }
+.passcode-cells > .is-filled::before { content: ""; width: .65rem; height: .65rem; background: var(--acid); }
+.passcode-cells.is-invalid { animation: passcode-shake .38s ease-in-out; }
+.passcode-cells.is-invalid > span { border-color: #dd8174; }
+.unlock-panel #unlock-description { color: var(--muted); font-size: .9rem; }
+@keyframes passcode-shake { 0%,100% { transform: translateX(0); } 18%,54% { transform: translateX(-8px); } 36%,72% { transform: translateX(8px); } 90% { transform: translateX(-3px); } }
+@keyframes passcode-caret { 50% { opacity: 0; } }
+@keyframes unlock-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .unlock-panel,.passcode-cells.is-invalid,.passcode-entry:focus-within .passcode-cells > .is-current::before { animation: none; } }
+.unlock-panel .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
