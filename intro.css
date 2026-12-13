@@ -284,7 +284,8 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 .opening-copy:not(.is-visible) .hero-rebus { animation-name: none; }
 .hero-rebus img { width: 100%; height: 100%; object-fit: cover; }
-.rebus-look { --rest-angle: -8deg; margin-inline: .03em; }
+.rebus-look { --rest-angle: -8deg; margin-inline: .03em; background: var(--acid); isolation: isolate; }
+.rebus-look img { filter: grayscale(1) contrast(1.08) brightness(1.12); mix-blend-mode: multiply; }
 .rebus-spark { --rest-angle: 12deg; --tilt: 18deg; width: .52em; margin-inline: .10em 0; background: none; color: var(--acid); }
 .rebus-spark::before { content: "✦"; font: 400 .62em/1 Georgia, serif; animation: rebus-spin 9s ease-in-out infinite; }
 /* Each linked glyph leads to the corresponding project in the work index. */
