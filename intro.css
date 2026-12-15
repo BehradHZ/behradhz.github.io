@@ -1,4 +1,6 @@
-html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
+html:has(.home-page) { overflow-x: clip; overscroll-behavior: none; scrollbar-width: none; }
+html[data-opening="playing"]:has(.home-page) { overflow: hidden; }
+html:has(.home-page)::-webkit-scrollbar { display: none; }
 .home-page {
   --footer-reserve: 0rem;
   --grid-cell: 24px;
@@ -6,11 +8,16 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   --home-edge: clamp(.9rem, 3dvh, 1.75rem);
   /* Half of the outer margin of the centered 84rem shell. */
   --home-side-rail: max(1.75rem, calc((100vw - 84rem) / 4));
+}
+.home-screen {
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .pointer-grid {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -18,7 +25,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 }
 /* The strip is a full-viewport layer, with the terminal painted in front. */
 .home-marquee {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   top: 0;
@@ -397,6 +404,7 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 
 /* Home status is aligned to the space below the marquee. */
 .home-page .home-status {
+  position: absolute;
   bottom: calc(var(--status-axis-bottom) - .5em);
   grid-template-columns: 28% 1fr auto;
   visibility: hidden;
@@ -404,9 +412,9 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
 [data-marquee-ready="true"] .home-status { visibility: visible; }
 .home-page .status-globe {
   width: min(clamp(2.3rem, 3vw, 3.2rem), calc(2 * var(--home-side-rail) - .35rem));
-  position: fixed;
-  right: var(--home-side-rail);
-  bottom: var(--status-axis-bottom);
+  position: absolute;
+  right: calc((100% - 100vw) / 2 + var(--home-side-rail));
+  bottom: .5em;
   translate: 50% 50%;
 }
 .pixel-scroll {
@@ -450,4 +458,28 @@ html:has(.home-page) { overflow: hidden; overscroll-behavior: none; }
   .opening-copy > .site-name { font-size: .8rem; }
   .opening-copy > p { font-size: clamp(.72rem, min(3.3vw, 1.72dvh), .98rem); line-height: 1.35; }
   .opening-stage { grid-template-rows: minmax(0, auto) minmax(0, 1fr); }
+}
+
+
+/* Scroll-linked second scene. The semantic heading is also a no-canvas fallback. */
+.character-reveal { position: relative; background: #000; }
+.character-reveal[data-reveal-ready] { height: 260dvh; }
+.character-reveal-frame {
+  position: sticky; top: 0; height: 100dvh; overflow: clip;
+  display: grid; place-items: center; background: #000;
+}
+#reveal-title {
+  font: 700 clamp(1rem, 3.2vw, 2.25rem)/1.6 var(--mono);
+  text-align: center; padding-inline: 1rem; color: var(--ink);
+}
+#reveal-title span { display: block; }
+#reveal-title span:last-child { color: var(--acid); }
+.character-reveal-canvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+.character-reveal[data-reveal-ready] .character-reveal-canvas { display: block; }
+.character-reveal[data-reveal-ready] #reveal-title {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .character-reveal[data-reveal-ready] { height: 100dvh; }
 }

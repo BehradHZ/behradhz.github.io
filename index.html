@@ -11,19 +11,22 @@
   </script>
   <link rel="stylesheet" href="site.css?v=identity-2">
   <link rel="stylesheet" href="editorial.css">
-  <link rel="stylesheet" href="intro.css?v=identity-4">
+  <link rel="stylesheet" href="intro.css?v=scroll-1">
   <script src="status.js?v=1"></script>
-  <script src="intro.js?v=identity-4" defer></script>
+  <script src="intro.js?v=scroll-1" defer></script>
+  <script src="reveal.js?v=1" defer></script>
   <title>Pattern Index — Behrad Hozouri</title>
 </head>
 <body class="home-page" id="top">
+  <main>
+  <div class="home-screen">
   <canvas class="pointer-grid" aria-hidden="true"></canvas>
   <div class="home-marquee" aria-hidden="true">
     <div class="marquee-entry">
       <div class="marquee-track"></div>
     </div>
   </div>
-  <main class="shell">
+  <div class="shell">
     <section class="opening" aria-labelledby="hero-title">
       <div class="opening-stage" data-intro data-stage="photo" data-expanded="false">
         <div class="intro-scene">
@@ -158,7 +161,7 @@
 &#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;!*_/!;,&quot;_~_&lt;&quot;;_&gt;;;__,&#x27;;,&quot;~_&#x27;,&#x27;^:&#x27;&#x27;&#x27;,,,_,^&#x27;-`&#32;&#32;&#32;&#32;&#32;&#32;</template>
     </section>
 
-  </main>
+  </div>
   <footer class="home-status shell" aria-label="Page status">
     <time class="status-clock" aria-label="Local time, UTC plus three hours and thirty minutes"><span class="status-zone">GMT+3:30</span> <span data-clock-hours>--</span><span class="clock-separator">:</span><span data-clock-minutes>--</span></time>
     <span class="status-pointer" aria-label="Pointer coordinates"><span><span data-pointer-x>0000</span> X</span><span><span data-pointer-y>0000</span> Y</span></span>
@@ -172,6 +175,17 @@
       </g>
     </svg>
   </footer>
+  </div>
+  <section class="character-reveal" aria-labelledby="reveal-title">
+    <div class="character-reveal-frame">
+      <h2 id="reveal-title">
+        <span>EVERYTHING IS A PATTERN.</span>
+        <span>YOU JUST HAVE TO LOOK.</span>
+      </h2>
+      <canvas class="character-reveal-canvas" aria-hidden="true"></canvas>
+    </div>
+  </section>
+  </main>
   <div class="pixel-scroll" aria-label="Scroll progress">
     <div class="pixel-scroll-cells" aria-hidden="true"></div>
     <input class="pixel-scroll-input" type="range" min="0" max="100" value="0" aria-label="Scroll position" aria-orientation="vertical" disabled>

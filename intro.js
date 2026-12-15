@@ -1,6 +1,7 @@
 "use strict";
 
 const opening = document.querySelector("[data-intro]");
+const homeScreen = document.querySelector(".home-screen");
 const stagePhoto = opening.querySelector(".intro-original");
 const scene = opening.querySelector(".intro-scene");
 const scanArt = scene.querySelector(".scan-ascii");
@@ -567,6 +568,7 @@ function clearCommandStatus() {
 document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target !== document.body && event.target !== document.documentElement) return;
+  if (homeScreen.getBoundingClientRect().bottom <= 0) return;
   if (event.key === "Enter" && commandInput.value) {
     event.preventDefault();
     commandForm.requestSubmit();
@@ -665,11 +667,12 @@ function layoutDetails() {
 // Align the cutout strip with physical device pixels, including fractional zoom.
 function layoutMarquee() {
   const marquee = document.querySelector(".home-marquee");
-  const stage = opening.getBoundingClientRect();
-  const copyEnd = copy.querySelector("[data-lede]").getBoundingClientRect().bottom;
-  const footerTop = document.querySelector(".home-status").getBoundingClientRect().top;
-  const top = compactLayout.matches ? stage.bottom + 4 : copyEnd + 12;
-  const bottom = compactLayout.matches ? footerTop - 8 : stage.bottom - 5;
+  const homeTop = homeScreen.getBoundingClientRect().top;
+  const stageBottom = opening.getBoundingClientRect().bottom - homeTop;
+  const copyEnd = copy.querySelector("[data-lede]").getBoundingClientRect().bottom - homeTop;
+  const footerTop = document.querySelector(".home-status").getBoundingClientRect().top - homeTop;
+  const top = compactLayout.matches ? stageBottom + 4 : copyEnd + 12;
+  const bottom = compactLayout.matches ? footerTop - 8 : stageBottom - 5;
   const available = Math.max(0, bottom - top);
   const dpr = window.devicePixelRatio || 1;
   const height = Math.floor(Math.min(available * .76, window.innerWidth * (compactLayout.matches ? .15 : .108)) * dpr) / dpr;
@@ -710,7 +713,8 @@ function setupPixelScroll() {
   let target = 0;
   let frame = 0;
   function scrollSurface() {
-    return !bio.hidden && bio.scrollHeight > bio.clientHeight ? bio : document.scrollingElement;
+    return homeScreen.getBoundingClientRect().bottom > 0 && !bio.hidden && bio.scrollHeight > bio.clientHeight
+      ? bio : document.scrollingElement;
   }
   function draw() {
     current = reducedMotion.matches ? target : current + (target - current) * .18;
