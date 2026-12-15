@@ -12,7 +12,7 @@
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+-=<>?@/.:[]";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--acid").trim();
-  const ink = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+  const gray = "#555555";
   let width, height, fontSize, cellWidth, cellHeight, columns, rows;
   let targets = new Map();
   let raf = 0;
@@ -44,7 +44,6 @@
 
     const left = (width - columns * cellWidth) / 2;
     const top = (height - rows * cellHeight) / 2;
-    const noiseColors = ["#252525", "#393939", "#555555", "#695443", "#343434"];
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
@@ -52,23 +51,25 @@
         const target = targets.get(id);
         const jitter = hash(id + tick * 7919 + 42);
         const glyph = alphabet[Math.floor(jitter * alphabet.length)];
-        let color = noiseColors[Math.floor(hash(id * 17 + tick * 23) * noiseColors.length)];
+        // All cells start uniformly gray, then turn orange at staggered scroll positions.
+        const threshold = .04 + .82 * hash(id * 17 + 91);
+        let color = p >= threshold ? accent : gray;
         let char = glyph;
-        let opacity = 1 - p * .72;
+        let opacity = 1 - p * .86;
         if (target) {
-          const threshold = .12 + .72 * target.order;
-          if (p >= threshold) {
+          const lockAt = .06 + .88 * target.order;
+          if (p >= lockAt) {
             char = target.char;
-            color = target.accent ? accent : ink;
+            color = accent;
             opacity = 1;
-          } else if (p > threshold - .16) {
+          } else if (p >= Math.max(.01, lockAt - .16)) {
             color = accent;
             opacity = .85;
           }
         }
-        // The letters immediately surrounding the message recede as it resolves.
+        // Keep the surrounding orange noise subdued so the message reads clearly.
         if (!target && Math.abs(row - (rows - 1) / 2) <= lines.length &&
-          Math.abs(col - (columns - 1) / 2) <= longest / 2 + 2) opacity *= 1 - p * .65;
+          Math.abs(col - (columns - 1) / 2) <= longest / 2 + 1) opacity *= 1 - p * .45;
         if (char === " ") continue;
         ctx.globalAlpha = opacity;
         ctx.fillStyle = color;
@@ -92,9 +93,10 @@
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
-    fontSize = Math.max(12, Math.min(34, width / ((longest + 8) * .64)));
+    fontSize = Math.min(64, width / ((longest + 2) * .64),
+      height / ((lines.length * 2 + 1) * 1.2));
     cellWidth = fontSize * .64;
-    cellHeight = fontSize * 1.35;
+    cellHeight = fontSize * 1.2;
     columns = Math.floor(width / cellWidth);
     rows = Math.floor(height / cellHeight);
     targets = new Map();
@@ -106,7 +108,6 @@
         const id = row * columns + start + index;
         targets.set(id, {
           char,
-          accent: lineIndex === lines.length - 1,
           order: .55 * (lineIndex * longest + index) / (lines.length * longest) + .45 * hash(id + 59),
         });
       });
